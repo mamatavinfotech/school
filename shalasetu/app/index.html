@@ -1873,7 +1873,7 @@ function vAdm(){
     return '<tr class="ar" id="rg'+e.no+'" data-k2="'+esc(k)+'"'+(nw?' style="border-top:3px solid #94a3b8"':'')+'><td>'+e.no+'</td><td>'+cell(e,'sr')+'</td><td class="l">'+(window.admNm?admNm(e,ED):esc(e.name))+'</td><td class="l">'+cell(e,'fa')+'</td><td>'+sexc(e)+'</td><td>'+esc(e.cls)+'</td>'+(ses?'<td>'+(e.yr?lab(e.yr):dash)+'</td>':'')+'<td>'+cell(e,'dob')+'</td><td>'+cell(e,'adm')+'</td>'+tcTd(e)+'<td>'+cell(e,'mob')+'</td><td class="l">'+cell(e,'vil')+'</td><td class="l" style="min-width:180px">'+chk(e)+okb(e)+'</td></tr>'};
   var cnt={all:L.length,sr:L.filter(function(e){return e.dsr}).length,nm:L.filter(function(e){return e.dnm}).length,nosr:L.filter(function(e){return !e.sr}).length,noadm:L.filter(function(e){return !e.adm}).length,nomob:L.filter(function(e){return !e.mob}).length,novil:L.filter(function(e){return !e.vil}).length};
   var chip=function(k,t,n){var on=afl===k;return '<button class="btn" data-af="'+k+'" style="margin:3px 4px 3px 0;padding:7px 10px;font-size:13px;'+(on?'':'background:#fff;color:#334155;border:1px solid #cbd5e1;')+'">'+t+' ('+n+')</button>'};
-  var FL=[['all','All students',cnt.all],['sr','Same SR No., different name',cnt.sr],['nm','Same name + father, 2 SR Nos.',cnt.nm],['hint','Recheck list (🔎 hints)',L.filter(function(e){return e.hint}).length],['rsn','TC / Left',L.filter(function(e){return e.rsn}).length],['tcn','TC joined by name 🔗',L.filter(function(e){return e.tc&&e.tc.how==='nm'}).length],['left','Not in this session\'s list, no TC',L.filter(function(e){return e.sr&&!e.cur&&!e.xs&&!e.rsn&&!(e.gap&&!e.name)}).length],['nosr','Without SR No.',cnt.nosr],['ok','Marked OK (not duplicate)',L.filter(function(e){return e.okd}).length],['nosex','Without Gender',L.filter(function(e){return !e.sex}).length],['nofa','Without Father name',L.filter(function(e){return !e.fa}).length],['nodob','Without Date of Birth',L.filter(function(e){return !e.dob}).length],['noadm','Without Admission Date',cnt.noadm],['nomob','Without Mobile',cnt.nomob],['novil','Without Village',cnt.novil]];
+  var FL=[['all','All students',cnt.all],['sr','Same SR No., different name',cnt.sr],['nm','Same name + father, 2 SR Nos.',cnt.nm],['hint','Recheck list (🔎 hints)',L.filter(function(e){return e.hint}).length],['rsn','TC / Struck off',L.filter(function(e){return e.rsn}).length],['tcn','TC joined by name 🔗',L.filter(function(e){return e.tc&&e.tc.how==='nm'}).length],['left','Not in this session\'s list, no TC',L.filter(function(e){return e.sr&&!e.cur&&!e.xs&&!e.rsn&&!(e.gap&&!e.name)}).length],['nosr','Without SR No.',cnt.nosr],['ok','Marked OK (not duplicate)',L.filter(function(e){return e.okd}).length],['nosex','Without Gender',L.filter(function(e){return !e.sex}).length],['nofa','Without Father name',L.filter(function(e){return !e.fa}).length],['nodob','Without Date of Birth',L.filter(function(e){return !e.dob}).length],['noadm','Without Admission Date',cnt.noadm],['nomob','Without Mobile',cnt.nomob],['novil','Without Village',cnt.novil]];
   var cur=FL.filter(function(x){return x[0]===afl})[0]||FL[0];
   var chips=ftOpen?'<div class="card np" style="padding:8px">'+FL.map(function(x){return '<button class="btn" data-af="'+x[0]+'" style="display:block;width:100%;text-align:left;margin:3px 0;padding:8px 10px;font-size:13px;'+(x[0]===afl?'':'background:#fff;color:#334155;border:1px solid #e2e8f0;')+'">'+x[1]+' <span style="float:right;opacity:.8">'+x[2]+'</span></button>'}).join('')+'</div>':'';
   var search='<div class="card np" style="padding:8px"><div style="display:flex;gap:6px"><input id="aqs" type="search" placeholder="🔍 Search name, SR No., class…" value="'+esc(aq)+'" style="flex:1;min-width:0;padding:8px;font-size:14px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"><button class="btn" data-ft="1" style="padding:8px 10px;font-size:13px;white-space:nowrap;background:#fff;color:#1e293b;border:1px solid #cbd5e1">🔎 Filter '+(ftOpen?'▴':'▾')+'</button></div>'+(afl==='all'?'':'<div class="mu" style="font-size:12px;margin-top:4px">Filter: <b>'+cur[1]+' ('+cur[2]+')</b></div>')+'<p id="acnt" class="mu" style="margin:4px 0 0;font-size:12px"></p></div>';
@@ -7027,13 +7027,24 @@ function tcApply(L,AO){
  rm.forEach(function(x){var i=L.indexOf(x);if(i>=0)L.splice(i,1)});
  if(rm.length)L.forEach(function(e){if(e.pt&&e.pt.length){e.pt=e.pt.filter(function(x){return rm.indexOf(x)<0&&(x.sr===e.sr||P(x)===P(e))});if(!e.pt.length){e.dup=false;e.dsr=false;e.dnm=false}}});
  out.put=put;return out}
-var A1=admList;
+/* v160: नाम पृथक (NSO) सूची — शाला दर्पण, 01-01-2027: [तारीख, SR, नाम, कक्षा, सत्र, कारण] (तुलछी 339 की बाद में TC बनी) */
+var NSO=[];
+function nsoApply(L,AO){var by={},gap={};L.forEach(function(e){if(e.sr)by[e.sr]=e});
+ var set=function(e,n){e.nso={dt:n[0],nm:n[2],cls:n[3],ses:n[4],rs:n[5]}};
+ NSO.forEach(function(n){var e=by[n[1]];if(e){if(!e.tc&&!e.cur&&!e.xs&&smN(e.name,n[2]))set(e,n);return}
+  var c=L.filter(function(x){if(x.sr||x.tc||(AO[x.key]||{}).notc||!x.name)return false;var d=(parseInt(n[3],10)-parseInt(x.cls,10))-(+n[4].slice(0,4)-(x.yr0||x.yr));return (d===0||d===-1)&&sim(x.name,n[2])>=.92}),
+   k={};c.forEach(function(x){k[tnz(x.name)+'|'+tnz(x.fa)]=1});
+  if(c.length&&Object.keys(k).length===1){c.forEach(function(x){x.sr=n[1]});set(c[0],n);return}
+  gap[n[1]]=n});
+ return {gap:gap,set:set}}
+window.__TCL=TCL;window.__TCR=TCR;var A1=admList;
 window.admList=admList=function(){
  var o=A1(),L=o.L,AO=(D&&D.adm)||{},n={},mx=0,mn=1e9;
- var TA=tcApply(L,AO);
- L.forEach(function(e){var ov=AO[e.key]||{};e.rsn=ov.rsn||(e.tc?'TC':'');if(/^\d+$/.test(e.sr||'')){var v=+e.sr;n[v]=1;if(v>mx)mx=v;if(v<mn)mn=v}});
- if(mx&&mx<20000)for(var v=1;v<mx;v++)if(!n[v]){var k='G|'+v,ov=AO[k]||{},e={sr:String(v),name:ov.name||'',fa:ov.fa||'',cls:ov.cls||'',key:k,keys:[k],sex:ov.sex||'',dob:ov.dob||'',adm:ov.adm||'',mob:ov.mob||'',vil:ov.vil||'',addr:'',rsn:ov.rsn||'',okd:false,pt:[],dup:false,dsr:false,dnm:false,nk0:'gap'+v,gap:1,yr:0};
+ var TA=tcApply(L,AO),NA=nsoApply(L,AO);
+ L.forEach(function(e){var ov=AO[e.key]||{};e.rsn=ov.rsn||(e.tc?'TC':e.nso?'Struck off':'');if(/^\d+$/.test(e.sr||'')){var v=+e.sr;n[v]=1;if(v>mx)mx=v;if(v<mn)mn=v}});
+ try{TCL.forEach(function(t){var q=+t[0];if(q&&q<20000&&q>=mx)mx=q+1})}catch(_e){}/* v161: TC सूची के सबसे बड़े SR तक रजिस्टर */if(mx&&mx<20000)for(var v=1;v<mx;v++)if(!n[v]){var k='G|'+v,ov=AO[k]||{},e={sr:String(v),name:ov.name||'',fa:ov.fa||'',cls:ov.cls||'',key:k,keys:[k],sex:ov.sex||'',dob:ov.dob||'',adm:ov.adm||'',mob:ov.mob||'',vil:ov.vil||'',addr:'',rsn:ov.rsn||'',okd:false,pt:[],dup:false,dsr:false,dnm:false,nk0:'gap'+v,gap:1,yr:0};
   if(TA.gap[v]){TA.put(e,TA.gap[v],'gap');if(!e.name)e.name=TA.gap[v][1];if(!e.rsn)e.rsn='TC'}
+  else if(NA.gap[v]){NA.set(e,NA.gap[v]);if(!e.name)e.name=NA.gap[v][2];if(!e.cls)e.cls=NA.gap[v][3];if(!e.rsn)e.rsn='Struck off';e.yr=+NA.gap[v][4].slice(0,4)}
   var m=/^(\d{4})-(\d\d)/.exec(e.adm);if(m)e.yr=+m[2]>=4?+m[1]:+m[1]-1;L.push(e)}
  var by={};L.forEach(function(e){if(!e.gap&&/^\d+$/.test(e.sr||''))by[+e.sr]=e.yr});
  L.forEach(function(e){if(e.gap&&!e.yr&&!e.tc){for(var v=+e.sr-1;v>=1;v--)if(by[v]){e.yr=by[v];break}}});
@@ -7058,7 +7069,7 @@ function gapCard(){var L;try{L=admList().L}catch(e){return ''}var G=gaps(L),ns=L
  return '<div class="card np" style="padding:10px"><b style="font-size:14px">🔢 SR No. '+G.mn+' – '+G.mx+'</b><span class="mu" style="font-size:12.5px"> · missing: <b style="color:#b91c1c">'+G.g.length+'</b> · rows without SR No. (shown at the end): <b>'+ns+'</b></span>'
   +(G.g.length?' <button class="btn" data-am="miss" style="margin-left:6px;padding:5px 10px;font-size:12.5px">Show missing rows</button>':'')+(G.g.length?'<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;color:#1d4ed8">Show missing SR Nos.</summary><div style="margin-top:6px;font-size:12.5px;line-height:1.9;max-height:200px;overflow:auto">'+G.g.map(function(v){return '<span style="display:inline-block;min-width:44px;margin:2px;padding:1px 6px;border:1px solid #fecaca;background:#fef2f2;border-radius:6px;text-align:center">'+v+'</span>'}).join('')+'</div></details>':'')+'</div>'+tcCard(L)}
 function tcCard(L){var lf=L.filter(function(e){return e.sr&&!e.cur&&!e.xs&&!e.rsn&&!(e.gap&&!e.name)}).length,b=function(k,n,t,c){return '<button class="btn" data-af="'+k+'" style="padding:8px 4px;font-size:12px;line-height:1.35;white-space:normal;background:'+c+';color:#1e293b;border:1px solid #e2e8f0"><b style="font-size:17px">'+n+'</b><br>'+t+'</button>'};
- return '<div class="card np" style="padding:10px"><b style="font-size:14px">🚪 TC</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px">'+b('rsn',L.filter(function(e){return e.rsn}).length,'TC / Left','#fee2e2')+b('tcn',TCS.nm,'Joined by name 🔗','#e0f2fe')+b('left',lf,'No TC found','#fef9c3')+'</div>'+(TCS.cf?'<p style="margin:7px 0 0;font-size:12.5px;color:#92400e">⚠ '+TCS.cf+' TC not joined: the same SR No. has another name in the register – '+L.filter(function(e){return e.tcx}).map(function(e){return 'SR '+esc(e.sr)+': TC "'+esc(e.tcx[1])+'", register "'+esc(e.name)+'"'}).join('; ')+'</p>':'')+'</div>'}
+ return '<div class="card np" style="padding:10px"><b style="font-size:14px">🚪 TC</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px">'+b('rsn',L.filter(function(e){return e.rsn}).length,'TC / Struck off','#fee2e2')+b('tcn',TCS.nm,'Joined by name 🔗','#e0f2fe')+b('left',lf,'No TC found','#fef9c3')+'</div>'+(TCS.cf?'<p style="margin:7px 0 0;font-size:12.5px;color:#92400e">⚠ '+TCS.cf+' TC not joined: the same SR No. has another name in the register – '+L.filter(function(e){return e.tcx}).map(function(e){return 'SR '+esc(e.sr)+': TC "'+esc(e.tcx[1])+'", register "'+esc(e.name)+'"'}).join('; ')+'</p>':'')+'</div>'}
 /* 3) छात्र सूची से कौन बाकी है */
 var PEND=null,PT=0;
 async function pending(){var w;try{w=await window.__dashBoot()}catch(e){return null}
@@ -7109,7 +7120,7 @@ document.addEventListener('click',async function(e){var b=e.target.closest&&e.ta
   if(!confirm('Remove the '+last.length+' students added last time? (The rest of the register stays as it is.)'))return;
   var XX2=X();last.forEach(function(k){delete XX2[k]});D.admXlast=[];PEND=null;await save();draw()}});
 
-/* 4) छात्र सूची अपलोड के बाद एडमिन पेज पर सूचना */
+window.__admPending=pending;window.__admX=X;/* 4) छात्र सूची अपलोड के बाद एडमिन पेज पर सूचना */
 var lastPg='';
 setInterval(function(){try{if(typeof pg==='undefined')return;
  if(pg!==lastPg){var was=lastPg;lastPg=pg;
@@ -7158,7 +7169,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   +'<label style="font-size:11px;color:#64748b">Date of birth'+I(e,'dob','date','')+'</label><label style="font-size:11px;color:#64748b">Admission date'+I(e,'adm','date','')+'</label></div></div>'}).join('');
  return hd+tabs+tiles+'<div class="card w" id="mgl"><h3 style="margin:0 0 4px">SR '+(mg*100+1)+'–'+(mg*100+100)+' <span class="mu" style="font-size:12px">('+(G[mg]||[]).length+' missing)</span></h3>'+rows+'</div>'};
 </script>
-<script>/* v159: शाला सेतु — स्मार्ट अपडेट (पिछली तारीख से TC, ज़रूरी कक्षाओं के NIC, सिर्फ़ नए कर्मचारी), अंतर सूची, कर्मचारी मिलान, विद्यालय की पहचान */
+<script>/* v160 (v159 +क्रम, TC सूची रजिस्टर में, सभी कर्मचारी): शाला सेतु — स्मार्ट अपडेट (पिछली तारीख से TC, ज़रूरी कक्षाओं के NIC, सिर्फ़ नए कर्मचारी), अंतर सूची, कर्मचारी मिलान, विद्यालय की पहचान */
 (function(){
  var SB=window.ShalaSetu;if(!SB)return;
  var LK='sd_setu_last',buf,sum,RAW={},PRE={};
@@ -7178,7 +7189,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  try{var _vA=vAdmP;vAdmP=function(){var h=_vA.apply(this,arguments),i=h.indexOf('<div class="card');return i<0?card()+h:h.slice(0,i)+card()+h.slice(i)}}catch(e){}
 
  function start(){reset();RAW={};PRE={};
-  var o=last(),T=['xls','tc','f5','staff'];
+  var o=last(),T=['xls','staff','tc','f5']; /* क्रम: विद्यार्थी सूची → प्रपत्र 10 → TC → प्रपत्र 5 */
   if(typeof SB.start2!=='function'){SB.start('["xls","tc","f5"]');return}
   var cfg={tasks:T,staffKnown:[]};
   if(o&&o.at){var d=new Date(o.at-7*864e5);cfg.tcFrom={m:d.getMonth()+1,y:d.getFullYear()}}
@@ -7215,6 +7226,8 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   var n1=0;try{n1=w.eval('D.length')}catch(e){}
   sum.stu=n1;sum.stuChg=n1-n0;
   findDiff(w);
+  /* इस सत्र के नए विद्यार्थी प्रवेश रजिस्टर में अपने-आप (जो पहले से हैं, वे नहीं बदलते) */
+  try{if(window.__admPending){var p=await window.__admPending();if(p&&p.nw&&p.nw.length){var XX=window.__admX(),ks=[];p.nw.forEach(function(x){var k='X|'+x.sr,o={};for(var z in x)if(z!=='old')o[z]=x[z];XX[k]=o;ks.push(k)});D.admXlast=ks;sum.regNew=ks.length}}}catch(e){}
   /* किन कक्षाओं में NIC बाकी — पोर्टल सिर्फ़ वही खोलेगा */
   try{if(typeof SB.setF5==='function'){var K={};X(w).D.forEach(function(s){if(!s.tc&&!String(s.nic||'').trim())K[String(s.cls)+'|'+String(s.sec||'')]=1});SB.setF5(JSON.stringify(Object.keys(K)))}}catch(e){}}
  /* दर्पण में छिपे नंबर (XXXX1205) — आख़िरी अंक मिलें तो एक ही माने */
@@ -7227,16 +7240,27 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
     else if(PRE[k]&&!aOk&&rOk&&(p[f]==null||String(p[f]).trim()===''))fill++})})}catch(e){}
   D.setuDiff=L;sum.diff=L.length;sum.fill=fill}
 
- function applyTc(d){var H=d.h||[],R=d.r||[];
-  var s=col(H,/^srno$|^sr$|srno|^एसआर/,/^s?no$/),na=col(H,/^name|studentname|नाम/,/father|mother|पिता/),fa=col(H,/father|guardian|पिता/),tn=col(H,/^tcno|tcnumber|tcसं/),dtc=col(H,/tcdate|dateof|issuedate|दिनांक|date/),rs=col(H,/reason|कारण/);
-  D.setuTc={at:Date.now(),h:H,r:R};
-  if(s<0)return 0;
-  var L=admList().L,by={};L.forEach(function(e){if(!e.gap&&e.sr)by[e.sr]=e});
-  var n=0;D.adm=D.adm||{};
-  R.forEach(function(r){var sr=String(r[s]||'').trim();if(!/^\d+$/.test(sr))return;var e=by[sr];if(e&&na>=0&&r[na]&&nz(e.name).slice(0,4)!==nz(r[na]).slice(0,4)){(sum.tcx=sum.tcx||[]).push(sr);return}var k=e?e.key:'G|'+sr,o=D.adm[k]=D.adm[k]||{};
-   if(!e){if(na>=0&&!o.name)o.name=r[na];if(fa>=0&&!o.fa)o.fa=r[fa]}
-   if(!o.rsn)o.rsn='TC';if(tn>=0&&r[tn])o.tcno=r[tn];if(dtc>=0&&r[dtc])o.tcdt=r[dtc];if(rs>=0&&r[rs])o.tcrsn=r[rs];n++});
-  return n}
+ /* ---- TC: पोर्टल की "टी.सी. जारी विद्यार्थी सूची" → रजिस्टर की TC सूची (TCL) में जुड़ती है; रजिस्टर खुद मिलान/खाली SR भरता है ---- */
+ function seqCol(R,i){var n=0;for(var j=0;j<Math.min(R.length,8);j++)if(String(R[j][i]||'').trim()===String(j+1))n++;return n>=Math.min(R.length,8)-1}
+ function isoD(t){var m=/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(String(t||''));if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);m=/(\d{4})-(\d\d)-(\d\d)/.exec(String(t||''));return m?m[0]:''}
+ function sesOf(iso){if(!iso)return '';var y=+iso.slice(0,4),mo=+iso.slice(5,7),a=mo>=4?y:y-1;return a+'-'+String(a+1).slice(2)}
+ function tcSync(){try{var T=window.__TCL;if(!T||!D||!D.setuTCL)return;var have={};T.forEach(function(t){have[String(t[2])]=1});D.setuTCL.forEach(function(t){if(!have[String(t[2])]){T.push(t);have[String(t[2])]=1}})}catch(e){}}
+ try{var _al=admList;window.admList=admList=function(){tcSync();return _al.apply(this,arguments)}}catch(e){}
+ function applyTc(d){var H=d.h||[],R=d.r||[];D.setuTc={at:Date.now(),h:H,n:R.length};
+  /* "Sr.No." क्रमांक है, SR नहीं — 1,2,3… वाला कॉलम छोड़ें */
+  var s=-1;H.forEach(function(h,i){var z=nz(h);if(s<0&&/^srno$|^sr$|srnumber|admission|^एसआर|प्रवेश/.test(z)&&!seqCol(R,i))s=i});
+  var na=col(H,/nameofstudent|studentname|^name|नाम/,/father|mother|पिता|माता/),fa=col(H,/father|guardian|पिता/),tn=col(H,/bookno|tcno|tcnumber|tcसं/),dtc=col(H,/tcdate|issuedate|दिनांक/),cl=col(H,/^class|कक्षा/),rs=col(H,/reason|कारण/);
+  if(na<0||tn<0)return 0;
+  /* पुरानी (v159) गलती: खाली ऐप में क्रमांक को SR मानकर लिखी पंक्तियाँ हटाएँ */
+  if(window.SS_BLANK&&!D.setuTcV2){Object.keys(D.adm||{}).forEach(function(k){var o=D.adm[k];if(/^G\|/.test(k)&&o&&o.tcno)delete D.adm[k]});D.setuTcV2=1}
+  D.setuTCL=D.setuTCL||[];var have={};D.setuTCL.forEach(function(t){have[String(t[2])]=1});try{(window.__TCL||[]).forEach(function(t){have[String(t[2])]=1})}catch(e){}
+  var n=0,nw=0;
+  R.forEach(function(r){var no=String(r[tn]||'').trim();if(!no)return;n++;if(have[no])return;
+   var iso=isoD(dtc>=0?r[dtc]:''),ri=0,rt=rs>=0?String(r[rs]||'').trim():'';
+   if(rt){try{var TR=window.__TCR;ri=TR.indexOf(rt);if(ri<0){TR.push(rt);ri=TR.length-1}}catch(e){ri=0}}
+   var sr=s>=0?parseInt(String(r[s]).replace(/\D/g,''),10)||0:0;
+   D.setuTCL.push([sr,String(r[na]||'').trim(),no,iso,sesOf(iso),cl>=0?String(r[cl]||'').replace(/\s+/g,''):'',ri]);have[no]=1;nw++});
+  tcSync();sum.tcNew=nw;return n}
 
  /* ---- कर्मचारी ---- */
  function up(v){return String(v||'').toUpperCase().replace(/\s+/g,'')}
@@ -7246,15 +7270,18 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   var known={};L.forEach(function(x){if(x.R.empId)known[up(x.R.empId)]=1});
   sum.stSame=L.filter(function(x){return P[up(x.R.empId)]}).length;
   sum.stNew=Pn.filter(function(r){return !known[up(r[ei])]}).length;
+  /* नया कर्मचारी तुरंत सूची में (नाम + Employee ID); प्रपत्र 10 की पूरी जानकारी आते ही जुड़ जाएगी */
+  try{var any={};(STF.list||[]).forEach(function(x){if(x.R&&x.R.empId)any[up(x.R.empId)]=x});
+   Pn.forEach(function(r){var id=r[ei],x=any[up(id)];if(x){if(x.old){x.old=0}return}STF.list.push({id:Math.random().toString(36).slice(2,9),R:{empId:id,name:ni>=0?r[ni]:''},p10:0,file:'शाला दर्पण',at:sFmt(new Date())})});stfSave()}catch(e){}
   var old=D.setuMiss||[],M=L.filter(function(x){return x.R.empId&&!P[up(x.R.empId)]}).map(function(x){var o=old.find(function(y){return y.id===x.id});return o&&o.done==='stay'?o:{id:x.id,n:x.R.name||'',post:x.R.post||x.R.sanction||'',emp:x.R.empId}});
   D.setuMiss=M;sum.stMiss=M.filter(function(x){return !x.done}).length}
- var PMAP=[[/^teacher\s*name|^name/i,'name'],[/current\s*post/i,'sanction'],[/current\s*posting/i,'posting'],[/gender/i,'gender'],[/father|guardian/i,'father'],[/caste|category/i,'caste'],[/date\s*of\s*birth|^dob/i,'dob'],[/mobile/i,'mobile'],[/e-?mail/i,'email'],[/aadh?a?ar/i,'aadhaar'],[/^nps/i,'nps'],[/^si\s*no/i,'si'],[/home\s*state/i,'homeState'],[/pan\b/i,'pan']];
+ var PMAP=[[/^teacher\s*name|^name/i,'name'],[/current\s*post\s*name/i,'sanction'],[/current\s*posting/i,'posting'],[/gender/i,'gender'],[/father|guardian/i,'father'],[/caste|category/i,'caste'],[/date\s*of\s*birth|^dob/i,'dob'],[/date\s*of\s*joining/i,'joinGovt'],[/mobile/i,'mobile'],[/e-?mail/i,'email'],[/aadh?a?ar/i,'aadhaar'],[/^nps/i,'nps'],[/^si\s*no/i,'si'],[/home\s*state/i,'homeState'],[/pan\b/i,'pan']];
  function addP10(o){if(!o||!o.id)return;try{var f=o.f||{},R={empId:o.id,name:o.name||''};
   Object.keys(f).forEach(function(k){for(var i=0;i<PMAP.length;i++)if(PMAP[i][0].test(k)){var key=PMAP[i][1];if(f[k]&&!(key==='name'&&R.name))R[key]=f[k];break}});
   if(R.sanction&&!R.post)R.post=R.sanction;R.p10raw=f;
   var x=STF.list.find(function(y){return y.R&&up(y.R.empId)===up(o.id)});
-  if(x){for(var k in R)if(!x.R[k])x.R[k]=R[k];x.old=0}
-  else STF.list.push({id:Math.random().toString(36).slice(2,9),R:R,p10:0,file:'शाला दर्पण',at:sFmt(new Date())});
+  if(x){for(var k in R)if(!x.R[k]||k==='p10raw')x.R[k]=R[k];x.old=0;x.p10=1;x.file='शाला दर्पण';x.at=sFmt(new Date())}
+  else STF.list.push({id:Math.random().toString(36).slice(2,9),R:R,p10:1,file:'शाला दर्पण',at:sFmt(new Date())});
   sum.p10=(sum.p10||0)+1}catch(e){try{SB.log('p10 '+e)}catch(x){}}}
 
  /* ---- विद्यालय की पहचान ---- */
@@ -7307,7 +7334,8 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
     var L=[];
     if(sum.stu!=null)L.push('विद्यार्थी: <b>'+sum.stu+'</b>'+(sum.stuChg?' ('+(sum.stuChg>0?'+':'')+sum.stuChg+')':''));
     if(buf.f5.length){try{var w=await window.__dashBoot(),r=w.__nicApply(buf.f5);sum.nic=r.ok;L.push('NIC जुड़े: <b>'+r.ok+'</b>'+(r.chg?' ('+r.chg+' बदले)':''))}catch(e){sum.err=(sum.err||'')+' NIC: '+e.message}}
-    if(buf.tc){var nt=applyTc(buf.tc);sum.tc=nt;L.push('TC: <b>'+nt+'</b>'+(sum.tcx?' · नाम मेल नहीं खाया (SR '+sum.tcx.join(', ')+')':''))}
+    if(sum.regNew)L.push('प्रवेश रजिस्टर में जुड़े: <b>'+sum.regNew+'</b>');
+    if(buf.tc){var nt=applyTc(buf.tc);sum.tc=nt;L.push('TC: <b>'+nt+'</b>'+(sum.tcNew?' ('+sum.tcNew+' नई रजिस्टर में जुड़ीं)':''))}
     if(buf.staff){try{stfSave()}catch(e){}L.push('कर्मचारी: <b>'+(sum.stSame||0)+'</b> पहले जैसे'+(sum.stNew?' · <b>'+sum.stNew+'</b> नए':'')+(sum.p10?' (प्रपत्र 10: '+sum.p10+')':''))}
     if(sum.fill)L.push('खाली खाने अपने-आप भरे: <b>'+sum.fill+'</b>');
     if(sum.sch)L.push('विद्यालय: <b>'+esc2(sum.sch)+'</b>');
@@ -7489,22 +7517,23 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   sr:{t:'SR Register',i:'📒',s:'All SR Nos. in one list',c:'#e0f2fe',b:'#7dd3fc'},
   tc:{t:'TC Issued',i:'🚪',s:'left with a TC',c:'#fee2e2',b:'#fca5a5'},
   now:{t:'Studying Now',i:'🎓',s:"this session's students",c:'#dcfce7',b:'#86efac'},
+  nso:{t:'Name Struck Off',i:'✂️',s:'NSO list, no TC',c:'#ffedd5',b:'#fdba74'},
   left:{t:'Left, No TC',i:'❓',s:'not studying, TC not found',c:'#fef3c7',b:'#fcd34d'},
   blank:{t:'Blank SR Nos.',i:'⬜',s:'number known, name not known',c:'#f1f5f9',b:'#cbd5e1'},
   nosr:{t:'Without SR No.',i:'🔎',s:'name known, SR No. not known',c:'#ede9fe',b:'#c4b5fd'}};
- function kind(e){return e.gap&&!e.name?'blank':e.rsn?'tc':(e.cur||e.xs)?'now':e.sr?'left':'nosr'}
- function sets(){var L=admList().L.slice().sort(admCmp),S={sr:[],tc:[],now:[],left:[],blank:[],nosr:[]};L.forEach(function(e){S[kind(e)].push(e);if(e.sr)S.sr.push(e)});return S}
+ function kind(e){return e.gap&&!e.name?'blank':e.tc||e.rsn==='TC'?'tc':e.rsn?'nso':(e.cur||e.xs)?'now':e.sr?'left':'nosr'}
+ function sets(){var L=admList().L.slice().sort(admCmp),S={sr:[],tc:[],now:[],nso:[],left:[],blank:[],nosr:[]};L.forEach(function(e){S[kind(e)].push(e);if(e.sr)S.sr.push(e)});return S}
  var dm=function(d){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?m[3]+'-'+m[2]+'-'+m[1]:(d||'')};
  var sx=function(e){return e.sex==='B'?'Boy':e.sex==='G'?'Girl':''};
- function chip(e){var k=kind(e);return k==='tc'?'<i class="r">'+(e.tc?'TC '+dm(e.tc.dt):esc(e.rsn))+'</i>':k==='now'?'<i class="g">Studying '+esc(e.cur||e.cls||'')+'</i>':k==='left'?'<i class="y">Left, no TC</i>':k==='blank'?'<i class="b">'+(e.rsn?esc(e.rsn):'Blank')+'</i>':'<i class="v">No SR</i>'}
+ function chip(e){var k=kind(e);return k==='tc'?'<i class="r">'+(e.tc?'TC '+dm(e.tc.dt):esc(e.rsn))+'</i>':k==='nso'?'<i class="o">'+(e.nso?(e.nso.rs==='Death'?'Died ':'Struck off ')+dm(e.nso.dt):esc(e.rsn))+'</i>':k==='now'?'<i class="g">Studying '+esc(e.cur||e.cls||'')+'</i>':k==='left'?'<i class="y">Left, no TC</i>':k==='blank'?'<i class="b">'+(e.rsn?esc(e.rsn):'Blank')+'</i>':'<i class="v">No SR</i>'}
 
  function home(){var S=sets(),n=function(k){return S[k].length},w=function(k){return S[k].filter(function(e){return e.sr}).length};
   var mx=0;S.sr.forEach(function(e){if(+e.sr>mx)mx=+e.sr});
   var tile=function(k,big,sub){var q=KS[k];return '<button class="rt8'+(big?' big':'')+'" data-rv="'+k+'" style="background:'+q.c+';border-color:'+q.b+'"><span>'+q.i+'</span><b>'+n(k)+'</b><em>'+q.t+'</em><small>'+(sub||q.s)+'</small></button>'};
   var tns=n('tc')-w('tc');
   return '<div id="x143p"></div><div class="rh8">'+tile('sr',1,'SR No. 1 to '+mx+' · full list')
-   +'<div class="eq8"><u class="r">'+w('tc')+' TC</u> + <u class="g">'+w('now')+' studying</u> + <u class="y">'+w('left')+' left</u> + <u class="b">'+w('blank')+' blank</u> = <b>'+n('sr')+'</b></div>'
-   +tile('tc',0,tns?w('tc')+' in the register + '+tns+' without SR':'')+tile('now')+tile('left')+tile('blank')+tile('nosr',2)+'</div>'
+   +'<div class="eq8"><u class="r">'+w('tc')+' TC</u> + <u class="g">'+w('now')+' studying</u> + <u class="y">'+w('left')+' left</u> + '+(w('nso')?'<u class="o">'+w('nso')+' struck off</u> + ':'')+'<u class="b">'+w('blank')+' blank</u> = <b>'+n('sr')+'</b></div>'
+   +tile('tc',0,tns?w('tc')+' in the register + '+tns+' without SR':'')+tile('now')+tile('left')+tile('nso')+tile('blank')+tile('nosr')+'</div>'
    +'<div class="rx8"><button data-rv="tools">📊<br>Summary &amp; Filters</button><button data-am="miss">✍️<br>Fill Blank SR</button><button data-rv="edit">✏️<br>Edit Register</button></div>'}
 
  function row(e,i,k){var blank=kind(e)==='blank';
@@ -7523,7 +7552,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function detail(e){var f=function(l,v){return '<div><small>'+l+'</small>'+(v||'—')+'</div>'},t=e.tc,bl=kind(e)==='blank';
   if(bl)return '<p style="margin:0 0 8px">SR No. '+esc(e.sr)+' is not in the TC list, the results or this session\'s list. Fill it from the old register.</p><button data-am="miss" data-g8="'+esc(e.sr)+'">✍️ Fill this SR No.</button>';
   return '<div class="g">'+f('Class / Session',esc(e.cls)+(e.yr?' · '+lab(e.yr):''))+f('Boy / Girl',sx(e))+f('Date of birth',dm(e.dob))+f('Admission date',dm(e.adm))
-   +(t?f('TC No.',esc(t.no))+f('TC date',dm(t.dt))+f('Class at TC',esc(t.cls)+' · '+esc(t.ses))+f('Reason',esc(t.rs)):'')
+   +(t?f('TC No.',esc(t.no))+f('TC date',dm(t.dt))+f('Class at TC',esc(t.cls)+' · '+esc(t.ses))+f('Reason',esc(t.rs)):e.nso?f('Struck off on',dm(e.nso.dt))+f('Class then',esc(e.nso.cls)+' · '+esc(e.nso.ses))+f('Reason',esc(e.nso.rs)):'')
    +f('Village',esc(e.vil||''))+f('Mobile',e.mob?'<a href="tel:'+esc(e.mob)+'">'+esc(e.mob)+'</a>':'')+'</div>'
    +(!e.sr?(typeof adminOn!=='undefined'&&adminOn?'<div class="s"><input data-ek="'+esc(e.key)+'" data-f="sr" inputmode="numeric" placeholder="SR No. from the old register"></div>':'<button data-u8="1">✍️ Give SR No.</button>'):'<button data-ed8="1">✏️ Edit</button>')}
 
@@ -7573,7 +7602,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   var body=F.map(function(e,i){var t=e.tc,bl=kind(e)==='blank';
    if(bl)return '<tr>'+(srl?'<td>'+(i+1)+'</td>':'')+'<td class="b">'+esc(e.sr)+'</td><td class="l" colspan="7" style="color:#64748b">'+(e.rsn?esc(e.rsn):'— blank (name not known) —')+'</td></tr>';
    return '<tr>'+(srl?'<td>'+(i+1)+'</td>':'')+(ns?'<td class="b">'+(esc(e.sr)||'—')+'</td>':'')+two('<b>'+esc(e.name)+'</b>',e.fa?'S/D of '+esc(e.fa):'','l')+'<td>'+(sx(e)||'—')+'</td>'+two(esc(e.cls),e.yr?lab(e.yr):'')+two(dm(e.dob),e.adm?'Adm: '+dm(e.adm):'')
-    +(t?two('<b class="t">'+esc(t.no)+'</b>',dm(t.dt))+two(esc(t.cls)+' · '+esc(t.ses),esc(t.rs),'l'):'<td colspan="2">'+(kind(e)==='now'?'Studying '+esc(e.cur||''):e.rsn?esc(e.rsn):kind(e)==='left'?'Left, no TC':'—')+'</td>')+two(esc(e.vil||''),esc(e.mob||''),'l')+'</tr>'}).join('');
+    +(t?two('<b class="t">'+esc(t.no)+'</b>',dm(t.dt))+two(esc(t.cls)+' · '+esc(t.ses),esc(t.rs),'l'):'<td colspan="2">'+(kind(e)==='now'?'Studying '+esc(e.cur||''):e.nso?'Struck off '+dm(e.nso.dt)+'<br><small>'+esc(e.nso.cls)+' · '+esc(e.nso.rs)+'</small>':e.rsn?esc(e.rsn):kind(e)==='left'?'Left, no TC':'—')+'</td>')+two(esc(e.vil||''),esc(e.mob||''),'l')+'</tr>'}).join('');
   var wd=100-(srl?6:0)-(ns?6:0)-66;
   var h='<style>'+css+'</style>'+stfHead('Admission Register – '+KS[SK].t+' ('+F.length+')')
    +'<table class="rg"><thead><tr>'+(srl?'<th style="width:6%">S.No.</th>':'')+(ns?'<th style="width:6%">SR No.</th>':'')+'<th class="l" style="width:'+wd+'%">Name / Father</th><th style="width:5%">Boy / Girl</th><th style="width:8.5%">Class / Session</th><th style="width:14%">Birth / Admission</th><th style="width:11%">TC No. / Date</th><th class="l" style="width:14.5%">Class at TC / Reason</th><th class="l" style="width:13%">Village / Mobile</th></tr></thead><tbody>'+body
@@ -7582,18 +7611,18 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function xl8(){if(typeof XLSX==='undefined'){alert('Excel needs internet the first time. Please connect and try again.');return}
   var F=LST.filter(hit),ST={blank:'Blank',tc:'TC',now:'Studying',left:'Left, no TC',nosr:'Without SR No.'};
   var H=['S.No.','SR No.','Name','Father Name','Boy/Girl','Class','Session','Date of Birth','Admission Date','Status','Class now','TC No.','TC Date','Class at TC','Session at TC','TC Reason','Mobile','Village'];
-  var R=F.map(function(e,i){var t=e.tc||{};return [i+1,/^\d+$/.test(e.sr||'')?+e.sr:(e.sr||''),e.name||'',e.fa||'',sx(e),e.cls||'',e.yr&&kind(e)!=='blank'?lab(e.yr):'',dm(e.dob),dm(e.adm),e.rsn&&!e.tc?e.rsn:ST[kind(e)],kind(e)==='now'?(e.cur||''):'',t.no||'',dm(t.dt),t.cls||'',t.ses||'',t.rs||'',e.mob||'',e.vil||'']});
+  var R=F.map(function(e,i){var t=e.tc||{};return [i+1,/^\d+$/.test(e.sr||'')?+e.sr:(e.sr||''),e.name||'',e.fa||'',sx(e),e.cls||'',e.yr&&kind(e)!=='blank'?lab(e.yr):'',dm(e.dob),dm(e.adm),e.nso?'Struck off '+dm(e.nso.dt)+' ('+e.nso.rs+')':e.rsn&&!e.tc?e.rsn:ST[kind(e)],kind(e)==='now'?(e.cur||''):'',t.no||'',dm(t.dt),t.cls||'',t.ses||'',t.rs||'',e.mob||'',e.vil||'']});
   var ws=XLSX.utils.aoa_to_sheet([H].concat(R));ws['!cols']=[6,8,24,24,8,8,10,13,13,14,9,11,12,10,12,24,13,16].map(function(w){return {wch:w}});var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Register');
   SAVEFILE('Admission_Register_'+KS[SK].t.replace(/[^A-Za-z]+/g,'_').replace(/_$/,'')+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 
  var st=document.createElement('style');st.textContent=
  'body.r8 #nv{display:none!important}.rh8{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 10px}.rt8{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;text-align:left;border:1px solid;border-radius:16px;padding:10px 11px;color:#0f172a;font:inherit;cursor:pointer;min-width:0;margin:0;box-shadow:0 1px 3px rgba(15,23,42,.06)}.rt8 span{font-size:22px;line-height:1}.rt8 b{font-size:25px;line-height:1.1;font-weight:800}.rt8 em{grid-column:1/-1;font-style:normal;font-weight:700;font-size:14.5px;margin-top:3px}.rt8 small{grid-column:1/-1;font-size:11.5px;color:#475569;line-height:1.3}.rt8.big{grid-column:1/-1}.rt8.big b{font-size:32px}.rt8.big em{font-size:16px}'
- +'.eq8{grid-column:1/-1;text-align:center;font-size:13px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:7px 4px;color:#334155;line-height:1.5}.eq8 u{text-decoration:none;font-weight:700;white-space:nowrap}.eq8 .r{color:#b91c1c}.eq8 .g{color:#15803d}.eq8 .y{color:#a16207}.eq8 .b{color:#64748b}'
+ +'.eq8{grid-column:1/-1;text-align:center;font-size:13px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:7px 4px;color:#334155;line-height:1.5}.eq8 u{text-decoration:none;font-weight:700;white-space:nowrap}.eq8 .r{color:#b91c1c}.eq8 .g{color:#15803d}.eq8 .y{color:#a16207}.eq8 .o{color:#c2410c}.eq8 .b{color:#64748b}'
  +'.rx8{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 10px 12px}.rx8 button{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:8px 3px;font:600 12px/1.35 inherit;font-family:inherit;color:#334155;cursor:pointer;margin:0}'
  +'.lh8{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid #cbd5e1;padding:7px 8px;box-shadow:0 2px 6px rgba(15,23,42,.08)}.lh8 .a{display:flex;gap:7px;align-items:center}.lh8 .a+.a{margin-top:6px}.lh8 button{border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:10px;padding:8px 10px;font:600 13px inherit;font-family:inherit;white-space:nowrap;margin:0;cursor:pointer}.lh8 .a b{font-size:16px;flex:1;min-width:0}.lh8 #c8{font-weight:800;font-size:16px;color:#1e40af;white-space:nowrap}.lh8 input{flex:1;min-width:0;padding:8px 10px;font-size:14px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box}'
  +'.j8{display:flex;gap:5px;overflow-x:auto;margin-top:6px;scrollbar-width:none}.j8 button{padding:4px 9px;font-size:12px;border-radius:999px;background:#fff;color:#334155;border-color:#cbd5e1}'
  +'.ls8{background:#fff;margin:0 0 20px}.rr8{display:grid;grid-template-columns:58px 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid #eef2f7;min-height:46px;box-sizing:border-box;content-visibility:auto;contain-intrinsic-size:auto 49px;cursor:pointer}.rr8 .n{text-align:center}.rr8 .n b{font-size:16px;color:#1e40af}.rr8 small{display:block;font-size:11.5px;color:#64748b;line-height:1.3}.rr8 .n small{font-size:9.5px;white-space:nowrap}.rr8 .m{min-width:0}.rr8 .m b{font-size:14px;color:#0f172a;overflow-wrap:anywhere}.rr8 .q{color:#94a3b8;font-size:13px}.rr8.bl{background:#f8fafc}.rr8.bl .n b{color:#94a3b8}.rr8.fl{background:#fef9c3}'
- +'.rr8 i{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap}.rr8 i.r{background:#fee2e2;color:#b91c1c}.rr8 i.g{background:#dcfce7;color:#15803d}.rr8 i.y{background:#fef3c7;color:#92400e}.rr8 i.b{background:#e2e8f0;color:#64748b}.rr8 i.v{background:#ede9fe;color:#6d28d9}'
+ +'.rr8 i{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap}.rr8 i.r{background:#fee2e2;color:#b91c1c}.rr8 i.g{background:#dcfce7;color:#15803d}.rr8 i.o{background:#ffedd5;color:#c2410c}.rr8 i.y{background:#fef3c7;color:#92400e}.rr8 i.b{background:#e2e8f0;color:#64748b}.rr8 i.v{background:#ede9fe;color:#6d28d9}'
  +'.rd8{background:#f8fafc;border-bottom:2px solid #bfdbfe;padding:10px 14px;font-size:13.5px}.rd8 .g{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-bottom:9px}.rd8 small{display:block;color:#64748b;font-size:11px}.rd8 button{border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:10px;padding:7px 12px;font:600 13px inherit;font-family:inherit;margin:0}.rd8 input{width:100%;padding:9px;font-size:15px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box}';
  document.head.appendChild(st);
 })();
