@@ -7298,7 +7298,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    H.forEach(function(h,i){var z=nz(h);if(s<0&&/^srno$|^sr$|srnumber|admission|^एसआर|प्रवेश/.test(z)&&!seqCol(R,i))s=i});
    var na=col(H,/nameofstudent|studentname|^name|नाम/,/father|mother|पिता|माता/),fa=col(H,/father|पिता/);if(s<0||na<0)return;
    R.forEach(function(r){var sr=String(r[s]||'').replace(/\D/g,'');if(!sr||have[sr])return;var g=D.adm['G|'+sr]=D.adm['G|'+sr]||{};if(!g.name){g.name=r[na];if(fa>=0)g.fa=r[fa];g.cls=t.cls+(t.sec&&resNSec(D.setuRes,t.cls)>1?'-'+t.sec:'');g.src='res';n++}have[sr]=1})})}catch(e){}return n}
- function resWipe(){try{if(D.setuResV2)return;delete D.setuRes;Object.keys(D.adm||{}).forEach(function(k){var o=D.adm[k];if(/^G\|/.test(k)&&o&&o.src==='res')delete D.adm[k]});D.setuResV2=1;save()}catch(e){}}
+ function resWipe(){try{if(D.setuResV3)return;delete D.setuRes;Object.keys(D.adm||{}).forEach(function(k){var o=D.adm[k];if(/^G\|/.test(k)&&o&&o.src==='res')delete D.adm[k]});D.setuResV3=1;save()}catch(e){}}
  function resNSec(R,c){var n=0;Object.keys((R||{}).c||{}).forEach(function(k){if(String(R.c[k].cls)===String(c))n++});return n}
  function resLbl(R,t){return esc2(t.cls)+(t.sec&&resNSec(R,t.cls)>1?'-'+esc2(t.sec):'')}
  var RSEL='';
