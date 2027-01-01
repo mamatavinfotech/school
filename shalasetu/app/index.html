@@ -7185,6 +7185,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0">'+TL.map(function(t){return '<div style="background:'+t[0]+';color:'+t[1]+';border-radius:12px;padding:8px 10px;font-size:13px"><b style="display:block">'+t[2]+'</b><span style="font-size:11.5px;opacity:.85">'+t[3]+'</span></div>'}).join('')+'</div>'
    +'<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><button class="btn" data-setu="go" style="background:#0284c7;font-size:15px">▶ अपडेट शुरू करें</button><button class="btn" data-setu="login" style="background:#fff;color:#0369a1;border:1px solid #7dd3fc;font-size:13px">🔑 '+(u?'लॉगिन बदलें':'लॉगिन जोड़ें')+'</button></div>';
   if(nd||nm)h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+(nd?'<button class="btn" data-setu="diff" style="background:#fef3c7;color:#92400e">🔍 अंतर सूची ('+nd+')</button>':'<span></span>')+(nm?'<button class="btn" data-setu="miss" style="background:#fce7f3;color:#9d174d">👥 कर्मचारी मिलान ('+nm+')</button>':'')+'</div>';
+  if(typeof SB.runLog==='function'&&o)h+='<div style="text-align:right;margin-top:6px"><button class="btn" data-setu="log" style="background:transparent;color:#64748b;border:0;font-size:12.5px;padding:4px 6px">📋 पिछली बार की रिपोर्ट</button></div>';
   return h+'</div>'}
  try{var _vA=vAdmP;vAdmP=function(){var h=_vA.apply(this,arguments),i=h.indexOf('<div class="card');return i<0?card()+h:h.slice(0,i)+card()+h.slice(i)}}catch(e){}
 
@@ -7199,7 +7200,8 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   if(a==='login'){SB.setupLogin();return}
   if(a==='go'){start();return}
   if(a==='diff'){vDiff();return}
-  if(a==='miss'){vMiss();return}},true);
+  if(a==='miss'){vMiss();return}
+  if(a==='log'){vLog();return}},true);
 
  function nz(v){return String(v==null?'':v).toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,'')}
  function col(H,re,not){for(var i=0;i<H.length;i++){var h=nz(H[i]);if(re.test(h)&&!(not&&not.test(h)))return i}return -1}
@@ -7250,6 +7252,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   /* "Sr.No." क्रमांक है, SR नहीं — 1,2,3… वाला कॉलम छोड़ें */
   var s=-1;H.forEach(function(h,i){var z=nz(h);if(s<0&&/^srno$|^sr$|srnumber|admission|^एसआर|प्रवेश/.test(z)&&!seqCol(R,i))s=i});
   var na=col(H,/nameofstudent|studentname|^name|नाम/,/father|mother|पिता|माता/),fa=col(H,/father|guardian|पिता/),tn=col(H,/bookno|tcno|tcnumber|tcसं/),dtc=col(H,/tcdate|issuedate|दिनांक/),cl=col(H,/^class|कक्षा/),rs=col(H,/reason|कारण/);
+  try{SB.appLog('TC कॉलम: '+H.join(' | ')+' → SR '+s+', नाम '+na+', Book '+tn+', तारीख '+dtc+' · पंक्तियाँ '+R.length)}catch(e){}
   if(na<0||tn<0)return 0;
   /* पुरानी (v159) गलती: खाली ऐप में क्रमांक को SR मानकर लिखी पंक्तियाँ हटाएँ */
   if(window.SS_BLANK&&!D.setuTcV2){Object.keys(D.adm||{}).forEach(function(k){var o=D.adm[k];if(/^G\|/.test(k)&&o&&o.tcno)delete D.adm[k]});D.setuTcV2=1}
@@ -7275,10 +7278,15 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    Pn.forEach(function(r){var id=r[ei],x=any[up(id)];if(x){if(x.old){x.old=0}return}STF.list.push({id:Math.random().toString(36).slice(2,9),R:{empId:id,name:ni>=0?r[ni]:''},p10:0,file:'शाला दर्पण',at:sFmt(new Date())})});stfSave()}catch(e){}
   var old=D.setuMiss||[],M=L.filter(function(x){return x.R.empId&&!P[up(x.R.empId)]}).map(function(x){var o=old.find(function(y){return y.id===x.id});return o&&o.done==='stay'?o:{id:x.id,n:x.R.name||'',post:x.R.post||x.R.sanction||'',emp:x.R.empId}});
   D.setuMiss=M;sum.stMiss=M.filter(function(x){return !x.done}).length}
- var PMAP=[[/^teacher\s*name|^name/i,'name'],[/current\s*post\s*name/i,'sanction'],[/current\s*posting/i,'posting'],[/gender/i,'gender'],[/father|guardian/i,'father'],[/caste|category/i,'caste'],[/date\s*of\s*birth|^dob/i,'dob'],[/date\s*of\s*joining/i,'joinGovt'],[/mobile/i,'mobile'],[/e-?mail/i,'email'],[/aadh?a?ar/i,'aadhaar'],[/^nps/i,'nps'],[/^si\s*no/i,'si'],[/home\s*state/i,'homeState'],[/pan\b/i,'pan']];
+ var PMAP=[[/^teacher\s*name|^name$/i,'name'],[/current\s*post\s*name|^post\s*name/i,'post'],[/current\s*subject/i,'subject'],[/current\s*posting/i,'posting'],[/current\s*institute/i,'postingType'],
+  [/gender/i,'gender'],[/pan\s*no/i,'pan'],[/blood/i,'blood'],[/^si\s*no/i,'siNo'],[/gpf/i,'gpf'],[/pran/i,'pran'],[/^nps/i,'nps'],[/date\s*of\s*birth|^dob/i,'dob'],
+  [/father|guardian/i,'father'],[/mother/i,'mother'],[/caste|category/i,'category'],[/religion/i,'religion'],[/children\s*total|number\s*of\s*children/i,'children'],
+  [/home\s*state/i,'homeState'],[/home\s*district/i,'homeDistrict'],[/e-?mail/i,'email'],[/mobile/i,'mobile'],[/aadh?a?ar/i,'aadhaar'],[/passport/i,'passport'],
+  [/special\s*education/i,'specialEdu'],[/government\s*service/i,'joinGovt'],[/at\s*any\s*post/i,'joinEdu'],[/teacher\s*day|honou?r/i,'honour'],[/excellent\s*player/i,'player'],
+  [/\bblo\b/i,'blo'],[/epic/i,'epic'],[/vidhan\s*sabha|assembly/i,'vidhansabha'],[/ifms/i,'ifms'],[/ifsc/i,'ifsc'],[/account\s*no/i,'account'],[/employee\s*id/i,'empId'],[/staff\s*id/i,'staffId']];
  function addP10(o){if(!o||!o.id)return;try{var f=o.f||{},R={empId:o.id,name:o.name||''};
   Object.keys(f).forEach(function(k){for(var i=0;i<PMAP.length;i++)if(PMAP[i][0].test(k)){var key=PMAP[i][1];if(f[k]&&!(key==='name'&&R.name))R[key]=f[k];break}});
-  if(R.sanction&&!R.post)R.post=R.sanction;R.p10raw=f;
+  ['mobile','aadhaar'].forEach(function(k){if(R[k])R[k]=String(R[k]).replace(/\D/g,'')});R.p10raw=f;
   var x=STF.list.find(function(y){return y.R&&up(y.R.empId)===up(o.id)});
   if(x){for(var k in R)if(!x.R[k]||k==='p10raw')x.R[k]=R[k];x.old=0;x.p10=1;x.file='शाला दर्पण';x.at=sFmt(new Date())}
   else STF.list.push({id:Math.random().toString(36).slice(2,9),R:R,p10:1,file:'शाला दर्पण',at:sFmt(new Date())});
@@ -7306,6 +7314,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   sheet('<div class="card"><b style="font-size:16px">👥 कर्मचारी मिलान</b><p class="mu" style="font-size:12.5px;margin:4px 0 0">ये कर्मचारी ऐप में हैं, पर शाला दर्पण की सूची में नहीं मिले।</p></div>'+L.map(function(x){var i=D.setuMiss.indexOf(x);return '<div class="card" style="padding:10px 12px"><b>'+esc2(x.n)+'</b> <span class="mu" style="font-size:12.5px">'+esc2(x.post)+'</span><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><button class="btn" data-ssm="'+i+'|tr" style="background:#eef2ff;color:#3730a3;font-size:13px">स्थानांतरण</button><button class="btn" data-ssm="'+i+'|rt" style="background:#fff7ed;color:#9a3412;font-size:13px">सेवानिवृत्त</button><button class="btn" data-ssm="'+i+'|stay" style="background:#fff;color:#334155;border:1px solid #cbd5e1;font-size:13px">रहने दें</button></div></div>'}).join(''))}
  function onSheet(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;
   if(b.dataset.ss==='x'){document.getElementById('setuS').remove();try{draw()}catch(x){}return}
+  if(b.dataset.ss==='cp'){var tx=(document.getElementById('ssLog')||{}).textContent||'';try{navigator.clipboard.writeText(tx).then(function(){b.textContent='✅ कॉपी हो गया — अब चैट में चिपकाएँ'},function(){throw 0})}catch(e){var ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');b.textContent='✅ कॉपी हो गया — अब चैट में चिपकाएँ'}catch(x){}ta.remove()}return}
   if(b.dataset.ssc){DSEL=b.dataset.ssc;vDiff();return}
   var w=null;
   if(b.dataset.ssk!=null){var x=D.setuDiff[+b.dataset.ssk];if(!x)return;D.setuKeep=D.setuKeep||{};D.setuKeep[x.k+'|'+x.f]=nz(x.r);x.done='app';save();ding();vDiff();return}
@@ -7320,7 +7329,9 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;padding:16px';
   d.innerHTML='<div style="background:#fff;border-radius:18px;padding:18px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.15)">'+h+'</div>';
   document.body.appendChild(d);
-  d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;d.remove();if(b.dataset.go==='diff')vDiff();else if(b.dataset.go==='miss')vMiss()})}
+  d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;d.remove();if(b.dataset.go==='diff')vDiff();else if(b.dataset.go==='miss')vMiss();else if(b.dataset.go==='log')vLog()})}
+ function vLog(){var t='';try{t=SB.runLog()}catch(e){}t='Shala Setu रिपोर्ट · ऐप '+(window.MSUPD_CV||'')+'\n'+t;
+  sheet('<div class="card"><b style="font-size:16px">📋 पिछली बार की पूरी रिपोर्ट</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">"कॉपी करें" दबाकर Claude को चैट में भेज दें — इससे पता चलेगा कहाँ क्या हुआ। इसमें पासवर्ड नहीं होता।</p><button class="btn" data-ss="cp" style="width:100%;background:#0284c7">📋 कॉपी करें</button></div><div class="card"><pre id="ssLog" style="white-space:pre-wrap;font-size:11.5px;line-height:1.5;margin:0">'+esc2(t)+'</pre></div>')}
  function cheer(){try{var A=new (window.AudioContext||window.webkitAudioContext)();[523,659,784,1047].forEach(function(f,i){var o=A.createOscillator(),g=A.createGain();o.frequency.value=f;o.connect(g);g.connect(A.destination);g.gain.setValueAtTime(.15,A.currentTime+i*.12);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+i*.12+.3);o.start(A.currentTime+i*.12);o.stop(A.currentTime+i*.12+.3)})}catch(e){}}
  window.__setuIn=async function(type,d){
   try{
@@ -7345,6 +7356,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
     var nd=diffs().length,nm=miss().length,btn='';
     if(nd)btn+='<button class="btn" data-go="diff" style="width:100%;margin-top:8px;background:#fef3c7;color:#92400e">🔍 अंतर सूची देखें ('+nd+')</button>';
     if(nm)btn+='<button class="btn" data-go="miss" style="width:100%;margin-top:8px;background:#fce7f3;color:#9d174d">👥 कर्मचारी मिलान ('+nm+')</button>';
+    if(typeof SB.runLog==='function')btn+='<button class="btn" data-go="log" style="width:100%;margin-top:8px;background:#f1f5f9;color:#334155">📋 पूरी रिपोर्ट (जाँच के लिए)</button>';
     btn+='<button class="btn" style="width:100%;margin-top:8px;background:#0284c7">ठीक है</button>';
     if(type==='done'){cheer();pop('<div style="font-size:44px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! शाला दर्पण से अपडेट पूरा हुआ</b><p style="font-size:14px;line-height:1.7;margin:8px 0 0">'+(L.join('<br>')||'कोई नया बदलाव नहीं')+'</p>'+(sum.err?'<p style="color:#b45309;font-size:12.5px">⚠'+sum.err+'</p>':'')+btn)}
     else if(L.length)pop('<b style="font-size:16px">⏸ काम बीच में रोका</b><p style="font-size:14px;line-height:1.7">जितना आया, उतना जुड़ गया:<br>'+L.join('<br>')+'</p>'+btn);
