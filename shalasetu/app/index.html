@@ -7196,7 +7196,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   if(o&&o.at){var d=new Date(o.at-7*864e5);cfg.tcFrom={m:d.getMonth()+1,y:d.getFullYear()}}
   /* जिनका पूरा प्रपत्र 10 पहले आ चुका (या PDF से जुड़ा), वे छोड़ें; अधूरे वालों का फिर से लें */
   try{cfg.staffKnown=(STF.list||[]).filter(function(x){return x.R&&x.R.empId&&(x.full||(x.p10&&x.file!=='शाला दर्पण'))}).map(function(x){return x.R.empId})}catch(e){}
-  SB.start2(JSON.stringify(cfg))}
+  secsNow().then(function(x){if(x&&x.length)cfg.secs=x;SB.start2(JSON.stringify(cfg))},function(){SB.start2(JSON.stringify(cfg))})}
  var STEP='',STEPD=null;
  async function secsNow(){try{var w=await window.__dashBoot(),Q={};X(w).D.forEach(function(s){if(!s.tc)Q[String(s.cls)+'|'+String(s.sec||'')]=1});return Object.keys(Q)}catch(e){return []}}
  async function startStep(k){reset();RAW={};PRE={};STEP=k;STEPD=null;
