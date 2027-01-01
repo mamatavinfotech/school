@@ -7195,7 +7195,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   var cfg={tasks:T,staffKnown:[]};
   if(o&&o.at){var d=new Date(o.at-7*864e5);cfg.tcFrom={m:d.getMonth()+1,y:d.getFullYear()}}
   /* जिनका पूरा प्रपत्र 10 पहले आ चुका (या PDF से जुड़ा), वे छोड़ें; अधूरे वालों का फिर से लें */
-  try{cfg.staffKnown=(STF.list||[]).filter(function(x){return x.R&&x.R.empId&&(x.full||(x.p10&&x.file!=='शाला दर्पण'))}).map(function(x){return x.R.empId})}catch(e){}
+  try{cfg.staffKnown=(STF.list||[]).filter(function(x){return x.R&&x.R.empId&&((x.full&&x.R.p10v>=2)||(x.p10&&x.file!=='शाला दर्पण'))}).map(function(x){return x.R.empId})}catch(e){}
   secsNow().then(function(x){if(x&&x.length)cfg.secs=x;SB.start2(JSON.stringify(cfg))},function(){SB.start2(JSON.stringify(cfg))})}
  var STEP='',STEPD=null;
  async function secsNow(){try{var w=await window.__dashBoot(),Q={};X(w).D.forEach(function(s){if(!s.tc)Q[String(s.cls)+'|'+String(s.sec||'')]=1});return Object.keys(Q)}catch(e){return []}}
@@ -7333,22 +7333,23 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   [/father|guardian/i,'father'],[/mother/i,'mother'],[/caste|category/i,'category'],[/religion/i,'religion'],[/children\s*total|number\s*of\s*children/i,'children'],
   [/home\s*state/i,'homeState'],[/home\s*district/i,'homeDistrict'],[/e-?mail/i,'email'],[/mobile/i,'mobile'],[/aadh?a?ar/i,'aadhaar'],[/passport/i,'passport'],
   [/special\s*education/i,'specialEdu'],[/government\s*service/i,'joinGovt'],[/at\s*any\s*post/i,'joinEdu'],[/teacher\s*day|honou?r/i,'honour'],[/excellent\s*player/i,'player'],
-  [/\bblo\b/i,'blo'],[/epic/i,'epic'],[/vidhan\s*sabha|assembly/i,'vidhansabha'],[/ifms/i,'ifms'],[/ifsc/i,'ifsc'],[/account\s*no/i,'account'],[/employee\s*id/i,'empId'],[/staff\s*id/i,'staffId']];
+  [/\bblo\b/i,'blo'],[/vidhan\s*sabha|assembly|constituency|विधान/i,'vidhansabha'],[/epic/i,'epic'],[/ifms/i,'ifms'],[/ifsc/i,'ifsc'],[/account\s*no/i,'account'],[/employee\s*id/i,'empId'],[/staff\s*id/i,'staffId']];
  function txtKV(t){var o={};String(t||'').split('\n').forEach(function(l){var c=l.split('\t').map(function(x){return x.trim()}).filter(function(x){return x});
    if(c.length===1){var m=/^([^:]{2,60}?)\s*[:：]\s*(.+)$/.exec(c[0]);if(m&&!o[m[1]])o[m[1]]=m[2];return}
    while(c.length>2&&/^\d{1,3}\.?$/.test(c[0]))c=c.slice(1);
    for(var i=0;i+1<c.length;i+=2){var k=c[i].replace(/[:\-–\s]+$/,'');if(k&&k.length<80&&!/^[\d\s.\/\-:]+$/.test(k)&&!o[k])o[k]=c[i+1]}});return o}
- function addP10(o){if(!o||!o.id)return;try{var f=o.f||{},f2=txtKV(o.txt),kk;for(kk in f2)if(!f[kk])f[kk]=f2[kk];
-  try{SB.appLog('प्रपत्र 10 '+o.id+': '+Object.keys(f).length+' बिंदु · '+Object.keys(f).slice(0,25).join(' | '))}catch(e){}
+ function addP10(o){if(!o||!o.id)return;try{var f=o.f||{},kk,rich=Object.keys(f).length>40;if(!rich){var f2=txtKV(o.txt);for(kk in f2)if(!(kk in f))f[kk]=f2[kk]}
+  try{SB.appLog('प्रपत्र 10 '+o.id+': '+Object.keys(f).length+' बिंदु'+(window.__p10k?'':' · खाने: '+Object.keys(f).join(' | ').slice(0,3500)));window.__p10k=1}catch(e){}
   var R={empId:o.id,name:o.name||''};
   Object.keys(f).forEach(function(k){for(var i=0;i<PMAP.length;i++)if(PMAP[i][0].test(k)){var key=PMAP[i][1];if(f[k]&&!(key==='name'&&R.name))R[key]=f[k];break}});
   ['mobile','aadhaar'].forEach(function(k){if(R[k])R[k]=String(R[k]).replace(/\D/g,'')});
   /* तारीखें dd-mm-yyyy; जन्म तिथि सही साल की न हो तो न लें (वरना "सेवानिवृत्त" दिखता) */
   ['dob','joinGovt','joinEdu','joinHere'].forEach(function(k){if(!R[k])return;var v=String(R[k]),m=/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(v)||(function(x){return x?[0,x[3],x[2],x[1]]:null})(/(\d{4})-(\d\d)-(\d\d)/.exec(v));if(!m){delete R[k];return}R[k]=('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2)+'-'+m[3]});
   if(R.dob){var yy=+R.dob.slice(-4);if(yy<1955||yy>2008)delete R.dob}
-  R.p10raw=f;var FULL=Object.keys(f).length>25;
+  R.p10raw=f;R.p10v=2;var FULL=Object.keys(f).length>25;
   var x=STF.list.find(function(y){return y.R&&up(y.R.empId)===up(o.id)});
   if(x){var own=x.file==='शाला दर्पण';if(own&&x.R.dob&&!R.dob){var y0=+String(x.R.dob).slice(-4);if(y0<1955||y0>2008)delete x.R.dob}
+   if(own&&Object.keys(f).length>40)PMAP.forEach(function(pm){var kq=pm[1];if(!(kq in R)&&!/^(mobile|email|empId|name)$/.test(kq))delete x.R[kq]});   /* पिछली गलत (खिसकी) भराई साफ़ */
    for(var k in R)if(!x.R[k]||k==='p10raw'||own)x.R[k]=R[k];x.old=0;x.p10=1;if(FULL)x.full=1;x.file='शाला दर्पण';x.at=sFmt(new Date())}
   else STF.list.push({id:Math.random().toString(36).slice(2,9),R:R,p10:1,full:FULL?1:0,file:'शाला दर्पण',at:sFmt(new Date())});
   sum.p10=(sum.p10||0)+1}catch(e){try{SB.log('p10 '+e)}catch(x){}}}
