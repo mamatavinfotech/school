@@ -7197,10 +7197,35 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   /* जिनका पूरा प्रपत्र 10 पहले आ चुका (या PDF से जुड़ा), वे छोड़ें; अधूरे वालों का फिर से लें */
   try{cfg.staffKnown=(STF.list||[]).filter(function(x){return x.R&&x.R.empId&&(x.full||(x.p10&&x.file!=='शाला दर्पण'))}).map(function(x){return x.R.empId})}catch(e){}
   SB.start2(JSON.stringify(cfg))}
+ var STEP='',STEPD=null;
+ async function secsNow(){try{var w=await window.__dashBoot(),Q={};X(w).D.forEach(function(s){if(!s.tc)Q[String(s.cls)+'|'+String(s.sec||'')]=1});return Object.keys(Q)}catch(e){return []}}
+ async function startStep(k){reset();RAW={};PRE={};STEP=k;STEPD=null;
+  var cfg={tasks:[],staffKnown:[]};
+  if(k==='p10'){cfg.tasks=['staff'];cfg.staffOne=1}
+  else if(k==='tc'){cfg.tasks=['tc']}
+  else if(k==='res'){cfg.tasks=['res'];cfg.resOne=1;cfg.secs=await secsNow()}
+  SB.start2(JSON.stringify(cfg))}
+ window.__setuChoose=function(){try{if(!SB.hasLogin()){SB.setupLogin();return}}catch(e){}
+  var B=function(k,ic,t,sub,bg,fg){return '<button data-sst="'+k+'" style="border:0;border-radius:14px;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:'+bg+';color:'+fg+';padding:12px;margin:0 0 8px"><span style="font-size:24px">'+ic+'</span><span><b style="font-size:15px">'+t+'</b><br><span style="font-size:12px;opacity:.85">'+sub+'</span></span></button>'};
+  sheet('<div class="card"><b style="font-size:16px">🔄 शाला दर्पण</b></div><div class="card"><b>🪜 एक-एक कदम जाँच</b><p class="mu" style="font-size:12.5px;margin:4px 0 10px">हर कदम के बाद ऐप दिखाएगी कि क्या पढ़ा — सही हो तभी अगला</p>'
+   +B('p10','1️⃣','प्रपत्र 10 — एक कर्मचारी','Print दबाकर प्रिंट प्रीव्यू से पूरा प्रपत्र','#fff7ed','#9a3412')
+   +B('tc','2️⃣','TC सूची','टी.सी. जारी विद्यार्थी सूची','#ecfdf5','#065f46')
+   +B('res','3️⃣','परिणाम — एक कक्षा','रिजल्ट और प्रमोशन से','#eef2ff','#3730a3')
+   +'</div><div class="card">'+B('all','▶','पूरा अपडेट','सारे काम एक साथ (सब कदम ठीक होने के बाद)','#0284c7','#fff')+'</div>')};
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-sst]');if(!b)return;e.stopPropagation();e.preventDefault();var k=b.dataset.sst;var d=document.getElementById('setuS');if(d)d.remove();if(k==='all')start();else startStep(k)},true);
+ function stepShow(){var k=STEP,x=STEPD,h='';STEP='';
+  var tb=function(H,R,n){H=(H||[]).slice(0,7);return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr>'+H.map(function(c){return '<th style="text-align:left;padding:4px;background:#f1f5f9;border-bottom:1px solid #cbd5e1">'+esc2(c)+'</th>'}).join('')+'</tr>'+(R||[]).slice(0,n).map(function(r){return '<tr>'+H.map(function(c,i){return '<td style="padding:4px;border-bottom:1px solid #eef2f7">'+esc2(r[i]||'')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'};
+  if(k==='p10'){var f=(x&&x.f)||{},K=Object.keys(f);
+   h=K.length?'<div class="card"><b style="font-size:16px">1️⃣ प्रपत्र 10 · '+esc2(x.name||x.id||'')+'</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">प्रिंट प्रीव्यू से <b>'+K.length+'</b> बिंदु पढ़े — देखकर बताइए सही हैं या नहीं</p><table style="width:100%;font-size:13px;border-collapse:collapse">'+K.map(function(q){return '<tr><td class="mu" style="padding:4px;border-bottom:1px solid #eef2f7;width:45%">'+esc2(q)+'</td><td style="padding:4px;border-bottom:1px solid #eef2f7"><b>'+esc2(f[q])+'</b></td></tr>'}).join('')+'</table></div>'
+    :'<div class="card" style="text-align:center"><div style="font-size:40px">😕</div><b>प्रपत्र 10 नहीं पढ़ पाए</b><p class="mu" style="font-size:13px">📋 रिपोर्ट कॉपी करके Claude को भेजें</p></div>'}
+  else if(k==='tc'){h=x&&x.r&&x.r.length?'<div class="card"><b style="font-size:16px">2️⃣ TC सूची · '+x.r.length+' विद्यार्थी</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">पहले 10 नाम — सही हैं?</p>'+tb(x.h,x.r,10)+'</div>':'<div class="card" style="text-align:center"><div style="font-size:40px">😕</div><b>TC सूची नहीं आई</b><p class="mu" style="font-size:13px">📋 रिपोर्ट कॉपी करके Claude को भेजें</p></div>'}
+  else if(k==='res'){h=x&&x.r&&x.r.length?'<div class="card"><b style="font-size:16px">3️⃣ परिणाम · कक्षा '+esc2(x.cls||'')+' · '+x.r.length+' विद्यार्थी</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">पहले 10 — सही हैं?</p>'+tb(x.h,x.r,10)+'</div>':'<div class="card" style="text-align:center"><div style="font-size:40px">😕</div><b>परिणाम नहीं आया</b><p class="mu" style="font-size:13px">📋 रिपोर्ट कॉपी करके Claude को भेजें</p></div>'}
+  h+='<button class="btn" data-setu="log" style="width:100%;background:#f1f5f9;color:#334155">📋 पूरी रिपोर्ट</button>';
+  sheet(h)}
  window.__setuAuto=function(){try{if(SB.hasLogin())start();else SB.setupLogin()}catch(e){}};
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-setu]');if(!b)return;e.stopPropagation();e.preventDefault();var a=b.dataset.setu;
   if(a==='login'){SB.setupLogin();return}
-  if(a==='go'){start();return}
+  if(a==='go'){if(window.__setuChoose)window.__setuChoose();else start();return}
   if(a==='diff'){vDiff();return}
   if(a==='miss'){vMiss();return}
   if(a==='log'){vLog();return}},true);
@@ -7371,11 +7396,11 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   try{
    if(type==='file'&&d.kind==='xls'){try{await applyXls(d)}catch(e){sum.err=(sum.err||'')+' विद्यार्थी फ़ाइल: '+e.message}}
    else if(type==='data'&&d.type==='f5'){buf.f5=buf.f5.concat(rowsF5(d.d))}
-   else if(type==='data'&&d.type==='tc'){buf.tc=d.d}
+   else if(type==='data'&&d.type==='tc'){buf.tc=d.d;if(STEP==='tc')STEPD=d.d}
    else if(type==='data'&&d.type==='school'){applySch(d.d);save()}
-   else if(type==='data'&&d.type==='res'){resWipe();var rr=d.d||{};if((rr.r||[]).length){D.setuRes=D.setuRes&&D.setuRes.ses===rr.ses?D.setuRes:{ses:rr.ses,at:Date.now(),c:{}};D.setuRes.c[(rr.cls||'')+(rr.sec?'|'+rr.sec:'')]={cls:rr.cls,sec:rr.sec,h:rr.h||[],r:rr.r||[]};D.setuRes.at=Date.now();sum.res=(sum.res||0)+((rr.r||[]).length)}}
+   else if(type==='data'&&d.type==='res'){resWipe();var rr=d.d||{};if(STEP==='res'&&(rr.r||[]).length)STEPD=rr;if((rr.r||[]).length){D.setuRes=D.setuRes&&D.setuRes.ses===rr.ses?D.setuRes:{ses:rr.ses,at:Date.now(),c:{}};D.setuRes.c[(rr.cls||'')+(rr.sec?'|'+rr.sec:'')]={cls:rr.cls,sec:rr.sec,h:rr.h||[],r:rr.r||[]};D.setuRes.at=Date.now();sum.res=(sum.res||0)+((rr.r||[]).length)}}
    else if(type==='data'&&d.type==='staff'){buf.staff=d.d;staffCmp(d.d)}
-   else if(type==='data'&&d.type==='p10'){addP10(d.d);try{stfSave()}catch(e){}}
+   else if(type==='data'&&d.type==='p10'){if(STEP==='p10')STEPD=d.d;addP10(d.d);try{stfSave()}catch(e){}}
    else if(type==='done'||type==='stopped'){
     var L=[];
     if(sum.stu!=null)L.push('विद्यार्थी: <b>'+sum.stu+'</b>'+(sum.stuChg?' ('+(sum.stuChg>0?'+':'')+sum.stuChg+')':''));
@@ -7389,6 +7414,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
     save();try{draw()}catch(e){}
     var txt=L.join(' · ').replace(/<[^>]+>/g,'');
     if(type==='done'){try{localStorage.setItem(LK,JSON.stringify({at:Date.now(),txt:txt}))}catch(e){}}
+    if(STEP){stepShow();return}
     var nd=diffs().length,nm=miss().length,btn='';
     if(nd)btn+='<button class="btn" data-go="diff" style="width:100%;margin-top:8px;background:#fef3c7;color:#92400e">🔍 अंतर सूची देखें ('+nd+')</button>';
     if(nm)btn+='<button class="btn" data-go="miss" style="width:100%;margin-top:8px;background:#fce7f3;color:#9d174d">👥 कर्मचारी मिलान ('+nm+')</button>';
@@ -7737,7 +7763,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   document.body.appendChild(d)}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ssh]');if(!b)return;e.stopPropagation();e.preventDefault();
   if(b.dataset.ssh==='res'){if(window.__setuResView)window.__setuResView();else alert('परिणाम शाला सखा ऐप से आता है')}
-  else if(b.dataset.ssh==='sd'){if(window.__setuAuto)window.__setuAuto();else alert('यह बटन Shala Sakha एंड्रॉयड ऐप में चलता है')}},true);
+  else if(b.dataset.ssh==='sd'){if(window.__setuChoose)window.__setuChoose();else if(window.__setuAuto)window.__setuAuto();else alert('यह बटन Shala Sakha एंड्रॉयड ऐप में चलता है')}},true);
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ssfp]');if(!b)return;e.stopPropagation();fillProg()},true);
  var _dr=draw;draw=function(){var r=_dr.apply(this,arguments);try{hdr();
    if(pg==='shk'){var mn=document.getElementById('mn');if(mn&&!document.getElementById('ssFPb')){var c=document.createElement('div');c.className='card';c.id='ssFPb';c.innerHTML='<button class="btn" data-ssfp="1" style="width:100%;background:#ecfdf5;color:#065f46;font-size:15px">📊 डेटा भरने की प्रगति (कक्षा-वार)</button>';mn.insertBefore(c,mn.firstChild)}}
