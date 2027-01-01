@@ -7233,7 +7233,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   /* इस सत्र के नए विद्यार्थी प्रवेश रजिस्टर में अपने-आप (जो पहले से हैं, वे नहीं बदलते) */
   try{if(window.__admPending){var p=await window.__admPending();if(p&&p.nw&&p.nw.length){var XX=window.__admX(),ks=[];p.nw.forEach(function(x){var k='X|'+x.sr,o={};for(var z in x)if(z!=='old')o[z]=x[z];XX[k]=o;ks.push(k)});D.admXlast=ks;sum.regNew=ks.length}}}catch(e){}
   /* किन कक्षाओं में NIC बाकी — पोर्टल सिर्फ़ वही खोलेगा */
-  try{if(typeof SB.setF5==='function'){var K={};X(w).D.forEach(function(s){if(!s.tc&&!String(s.nic||'').trim())K[String(s.cls)+'|'+String(s.sec||'')]=1});SB.setF5(JSON.stringify(Object.keys(K)))}}catch(e){}}
+  try{if(typeof SB.setF5==='function'){var K={};var Q={};X(w).D.forEach(function(s){if(s.tc)return;var kk=String(s.cls)+'|'+String(s.sec||'');Q[kk]=1;if(!String(s.nic||'').trim())K[kk]=1});SB.setF5(JSON.stringify({f5:Object.keys(K),secs:Object.keys(Q)}))}}catch(e){}}
  /* दर्पण में छिपे नंबर (XXXX1205) — आख़िरी अंक मिलें तो एक ही माने */
  function same(a,r){var A=nz(a),B=nz(r);if(A===B)return true;var m=/^[x*]+(\d{3,})$/.exec(B);if(m)return A.slice(-m[1].length)===m[1];m=/^[x*]+(\d{3,})$/.exec(A);if(m)return B.slice(-m[1].length)===m[1];return false}
  function findDiff(w){var x0=X(w),EFN=x0.EFN||{},keep=D.setuKeep||{},L=[],fill=0;
