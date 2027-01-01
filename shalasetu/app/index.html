@@ -7285,7 +7285,12 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   [/home\s*state/i,'homeState'],[/home\s*district/i,'homeDistrict'],[/e-?mail/i,'email'],[/mobile/i,'mobile'],[/aadh?a?ar/i,'aadhaar'],[/passport/i,'passport'],
   [/special\s*education/i,'specialEdu'],[/government\s*service/i,'joinGovt'],[/at\s*any\s*post/i,'joinEdu'],[/teacher\s*day|honou?r/i,'honour'],[/excellent\s*player/i,'player'],
   [/\bblo\b/i,'blo'],[/epic/i,'epic'],[/vidhan\s*sabha|assembly/i,'vidhansabha'],[/ifms/i,'ifms'],[/ifsc/i,'ifsc'],[/account\s*no/i,'account'],[/employee\s*id/i,'empId'],[/staff\s*id/i,'staffId']];
- function addP10(o){if(!o||!o.id)return;try{var f=o.f||{},R={empId:o.id,name:o.name||''};
+ function txtKV(t){var o={};String(t||'').split('\n').forEach(function(l){var c=l.split('\t').map(function(x){return x.trim()}).filter(function(x){return x});
+   if(c.length===1){var m=/^([^:]{2,60}?)\s*[:：]\s*(.+)$/.exec(c[0]);if(m&&!o[m[1]])o[m[1]]=m[2];return}
+   for(var i=0;i+1<c.length;i+=2){var k=c[i].replace(/[:\-–\s]+$/,'');if(k&&k.length<80&&!o[k])o[k]=c[i+1]}});return o}
+ function addP10(o){if(!o||!o.id)return;try{var f=o.f||{},f2=txtKV(o.txt),kk;for(kk in f2)if(!f[kk])f[kk]=f2[kk];
+  try{SB.appLog('प्रपत्र 10 '+o.id+': '+Object.keys(f).length+' बिंदु · '+Object.keys(f).slice(0,25).join(' | '))}catch(e){}
+  var R={empId:o.id,name:o.name||''};
   Object.keys(f).forEach(function(k){for(var i=0;i<PMAP.length;i++)if(PMAP[i][0].test(k)){var key=PMAP[i][1];if(f[k]&&!(key==='name'&&R.name))R[key]=f[k];break}});
   ['mobile','aadhaar'].forEach(function(k){if(R[k])R[k]=String(R[k]).replace(/\D/g,'')});
   /* तारीखें dd-mm-yyyy; जन्म तिथि सही साल की न हो तो न लें (वरना "सेवानिवृत्त" दिखता) */
