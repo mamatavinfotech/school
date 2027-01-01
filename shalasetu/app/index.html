@@ -7190,7 +7190,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  try{var _vA=vAdmP;vAdmP=function(){var h=_vA.apply(this,arguments),i=h.indexOf('<div class="card');return i<0?card()+h:h.slice(0,i)+card()+h.slice(i)}}catch(e){}
 
  function start(){reset();RAW={};PRE={};
-  var o=last(),T=['xls','staff','tc','f5','res']; /* क्रम: विद्यार्थी सूची → प्रपत्र 10 → TC → प्रपत्र 5 */
+  var o=last(),T=['sch','xls','staff','tc','f5','res']; /* क्रम: विद्यार्थी सूची → प्रपत्र 10 → TC → प्रपत्र 5 */
   if(typeof SB.start2!=='function'){SB.start('["xls","tc","f5"]');return}
   var cfg={tasks:T,staffKnown:[]};
   if(o&&o.at){var d=new Date(o.at-7*864e5);cfg.tcFrom={m:d.getMonth()+1,y:d.getFullYear()}}
@@ -7303,6 +7303,15 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function resWipe(){try{if(D.setuResV3)return;delete D.setuRes;Object.keys(D.adm||{}).forEach(function(k){var o=D.adm[k];if(/^G\|/.test(k)&&o&&o.src==='res')delete D.adm[k]});D.setuResV3=1;save()}catch(e){}}
  function resNSec(R,c){var n=0;Object.keys((R||{}).c||{}).forEach(function(k){if(String(R.c[k].cls)===String(c))n++});return n}
  function resLbl(R,t){return esc2(t.cls)+(t.sec&&resNSec(R,t.cls)>1?'-'+esc2(t.sec):'')}
+ function sch2Card(){var S=D.setuSch2;if(!S)return '';
+  var tb=function(t,sub){if(!t||!t.r||!t.r.length)return '';return '<div style="overflow-x:auto;margin-top:8px">'+(sub?'<b style="font-size:13.5px">'+sub+'</b>':'')+'<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px"><tr>'+t.h.map(function(c){return '<th style="padding:4px;background:#f1f5f9;border:1px solid #e2e8f0;text-align:center">'+esc2(String(c).replace(/^Sr\.?no\.?$/i,'').replace(/कक्षा-/,''))+'</th>'}).join('')+'</tr>'+t.r.map(function(r){return '<tr>'+r.map(function(v,i){return '<td style="padding:4px;border:1px solid #e2e8f0;text-align:'+(i&&/^\d+$/.test(v)?'center':'left')+'">'+esc2(v)+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'};
+  var tot=0;[S.enrol,S.stream].forEach(function(x){if(x&&x.r[0])x.r[0].slice(1).forEach(function(v){tot+=(+v||0)})});
+  var en=S.enrol&&{h:S.enrol.h.slice(1),r:S.enrol.r.map(function(r){return r.slice(1)})},st=S.stream&&{h:S.stream.h.slice(1),r:S.stream.r.map(function(r){return r.slice(1)})};
+  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📊 शाला दर्पण से</b><span class="mu" style="font-size:12px">'+(S.at?fmt(S.at):'')+'</span></div>'
+   +'<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;background:#eef2ff;border-radius:12px;padding:8px;text-align:center"><b style="font-size:20px;color:#3730a3">'+tot+'</b><br><span style="font-size:12px">कुल नामांकन</span></div><div style="flex:1;background:#ecfdf5;border-radius:12px;padding:8px;text-align:center"><b style="font-size:20px;color:#065f46">'+((S.posts?S.posts.r.length:0)+(S.other?S.other.r.length:0))+'</b><br><span style="font-size:12px">पद/कार्मिक</span></div><div style="flex:1;background:#fff7ed;border-radius:12px;padding:8px;text-align:center"><b style="font-size:20px;color:#9a3412">'+(S.ct?S.ct.r.length:0)+'</b><br><span style="font-size:12px">कक्षाध्यापक</span></div></div>'
+   +tb(en,'कक्षा-वार नामांकन')+tb(st,'कक्षा 11–12 (संकाय)')+tb(S.posts,'स्वीकृत व कार्यरत पद')+tb(S.other,'अन्य कार्मिक')+tb(S.ct,'कक्षाध्यापक')+'</div>'}
+ function sch2Put(){try{var h=document.querySelector('.card.hsi');if(!h||!D.setuSch2)return;var o=document.getElementById('sch2C');if(o&&o.nextElementSibling===h)return;if(o)o.remove();var w=document.createElement('div');w.id='sch2C';w.innerHTML=sch2Card();h.parentNode.insertBefore(w,h)}catch(e){}}
+ try{new MutationObserver(function(){if(document.querySelector('.card.hsi')&&!document.getElementById('sch2C'))sch2Put()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
  var RSEL='';
  window.__setuResView=function(){resWipe();var R=D.setuRes;
   if(!R||!R.c||!Object.keys(R.c).length){sheet('<div class="card" style="text-align:center"><div style="font-size:40px">📝</div><b style="font-size:16px">गत वर्ष का परिणाम अभी नहीं आया</b><p class="mu" style="font-size:13.5px;line-height:1.7;margin:6px 0 0">Admin → शाला दर्पण से अपडेट करें — "रिजल्ट और प्रमोशन" से परिणाम अपने-आप आएगा।</p></div>');return}
@@ -7403,6 +7412,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    else if(type==='data'&&d.type==='tc'){buf.tc=d.d;if(STEP==='tc')STEPD=d.d}
    else if(type==='data'&&d.type==='school'){applySch(d.d);save()}
    else if(type==='data'&&d.type==='res'){resWipe();var rr=d.d||{};if(STEP==='res'&&(rr.r||[]).length)STEPD=rr;if((rr.r||[]).length){D.setuRes=D.setuRes&&D.setuRes.ses===rr.ses?D.setuRes:{ses:rr.ses,at:Date.now(),c:{}};D.setuRes.c[(rr.cls||'')+(rr.sec?'|'+rr.sec:'')]={cls:rr.cls,sec:rr.sec,h:rr.h||[],r:rr.r||[]};D.setuRes.at=Date.now();sum.res=(sum.res||0)+((rr.r||[]).length)}}
+   else if(type==='data'&&d.type==='schinfo'){var si=d.d||{};si.at=Date.now();D.setuSch2=si;sum.sch2=1;save()}
    else if(type==='data'&&d.type==='staff'){buf.staff=d.d;staffCmp(d.d)}
    else if(type==='data'&&d.type==='p10'){if(STEP==='p10')STEPD=d.d;addP10(d.d);try{stfSave()}catch(e){}}
    else if(type==='done'||type==='stopped'){
@@ -7413,6 +7423,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
     if(buf.tc){var nt=applyTc(buf.tc);sum.tc=nt;L.push('TC: <b>'+nt+'</b>'+(sum.tcNew?' ('+sum.tcNew+' नई रजिस्टर में जुड़ीं)':''))}
     if(buf.staff){try{stfSave()}catch(e){}L.push('कर्मचारी: <b>'+(sum.stSame||0)+'</b> पहले जैसे'+(sum.stNew?' · <b>'+sum.stNew+'</b> नए':'')+(sum.p10?' (प्रपत्र 10: '+sum.p10+')':''))}
     if(sum.res){var ng=resToReg();L.push('गत वर्ष का परिणाम: <b>'+sum.res+'</b> विद्यार्थी'+(ng?' · रजिस्टर में नए SR: <b>'+ng+'</b>':''))}
+    if(sum.sch2&&D.setuSch2){var en=D.setuSch2.enrol,tot=0;try{[en,D.setuSch2.stream].forEach(function(x){if(x&&x.r[0])x.r[0].slice(1).forEach(function(v){tot+=(+v||0)})})}catch(e){}L.push('विद्यालय जानकारी: नामांकन <b>'+tot+'</b>'+(D.setuSch2.ct?' · कक्षाध्यापक '+D.setuSch2.ct.r.length:''))}
     if(sum.fill)L.push('खाली खाने अपने-आप भरे: <b>'+sum.fill+'</b>');
     if(sum.sch)L.push('विद्यालय: <b>'+esc2(sum.sch)+'</b>');
     save();try{draw()}catch(e){}
