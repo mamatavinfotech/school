@@ -7272,16 +7272,19 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   Object.keys((D.setuRes||{}).c||{}).forEach(function(k){var t=D.setuRes.c[k],H=t.h||[],R=t.r||[],s=-1;
    H.forEach(function(h,i){var z=nz(h);if(s<0&&/^srno$|^sr$|srnumber|admission|^एसआर|प्रवेश/.test(z)&&!seqCol(R,i))s=i});
    var na=col(H,/nameofstudent|studentname|^name|नाम/,/father|mother|पिता|माता/),fa=col(H,/father|पिता/);if(s<0||na<0)return;
-   R.forEach(function(r){var sr=String(r[s]||'').replace(/\D/g,'');if(!sr||have[sr])return;var g=D.adm['G|'+sr]=D.adm['G|'+sr]||{};if(!g.name){g.name=r[na];if(fa>=0)g.fa=r[fa];g.cls=t.cls+(t.sec?'-'+t.sec:'');g.src='res';n++}have[sr]=1})})}catch(e){}return n}
+   R.forEach(function(r){var sr=String(r[s]||'').replace(/\D/g,'');if(!sr||have[sr])return;var g=D.adm['G|'+sr]=D.adm['G|'+sr]||{};if(!g.name){g.name=r[na];if(fa>=0)g.fa=r[fa];g.cls=t.cls+(t.sec&&resNSec(D.setuRes,t.cls)>1?'-'+t.sec:'');g.src='res';n++}have[sr]=1})})}catch(e){}return n}
+ function resWipe(){try{if(D.setuResV2)return;delete D.setuRes;Object.keys(D.adm||{}).forEach(function(k){var o=D.adm[k];if(/^G\|/.test(k)&&o&&o.src==='res')delete D.adm[k]});D.setuResV2=1;save()}catch(e){}}
+ function resNSec(R,c){var n=0;Object.keys((R||{}).c||{}).forEach(function(k){if(String(R.c[k].cls)===String(c))n++});return n}
+ function resLbl(R,t){return esc2(t.cls)+(t.sec&&resNSec(R,t.cls)>1?'-'+esc2(t.sec):'')}
  var RSEL='';
- window.__setuResView=function(){var R=D.setuRes;
+ window.__setuResView=function(){resWipe();var R=D.setuRes;
   if(!R||!R.c||!Object.keys(R.c).length){sheet('<div class="card" style="text-align:center"><div style="font-size:40px">📝</div><b style="font-size:16px">गत वर्ष का परिणाम अभी नहीं आया</b><p class="mu" style="font-size:13.5px;line-height:1.7;margin:6px 0 0">Admin → शाला दर्पण से अपडेट करें — "रिजल्ट और प्रमोशन" से परिणाम अपने-आप आएगा।</p></div>');return}
   var ks=Object.keys(R.c).sort(function(a,b){return (parseInt(a)||0)-(parseInt(b)||0)||a.localeCompare(b)});if(!R.c[RSEL])RSEL=ks[0];
   function rc(t){var ri=col(t.h,/result|परिणाम|status|promot|remark/),p=0;if(ri>=0)t.r.forEach(function(r){if(/pass|उत्तीर्ण|promot|प्रमोट/i.test(r[ri]||''))p++});return {ri:ri,p:p}}
   var h='<div class="card"><b style="font-size:16px">📝 परिणाम · सत्र '+esc2(R.ses||'')+'-'+esc2(String((+R.ses||0)+1).slice(2))+'</b><p class="mu" style="font-size:12.5px;margin:4px 0 0">शाला दर्पण के "रिजल्ट और प्रमोशन" से</p></div>'
-   +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px">'+ks.map(function(k){var t=R.c[k],x=rc(t),on=k===RSEL;return '<button class="btn" data-rsc="'+esc2(k)+'" style="padding:7px 2px;font-size:12.5px;line-height:1.35;'+(on?'background:#4f46e5;color:#fff':'background:#eef2ff;color:#3730a3')+'"><b style="font-size:14px">'+esc2(t.cls)+(t.sec?'-'+esc2(t.sec):'')+'</b><br>'+t.r.length+(x.ri>=0?' · ✓'+x.p:'')+'</button>'}).join('')+'</div>';
+   +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px">'+ks.map(function(k){var t=R.c[k],x=rc(t),on=k===RSEL;return '<button class="btn" data-rsc="'+esc2(k)+'" style="padding:7px 2px;font-size:12.5px;line-height:1.35;'+(on?'background:#4f46e5;color:#fff':'background:#eef2ff;color:#3730a3')+'"><b style="font-size:14px">'+resLbl(R,t)+'</b><br>'+t.r.length+(x.ri>=0?' · ✓'+x.p:'')+'</button>'}).join('')+'</div>';
   var t=R.c[RSEL],x=rc(t),H=t.h.slice(0,8);
-  h+='<div class="card" style="padding:8px;overflow-x:auto"><b>कक्षा '+esc2(t.cls)+(t.sec?'-'+esc2(t.sec):'')+'</b> <span class="mu" style="font-size:12.5px">· '+t.r.length+' विद्यार्थी'+(x.ri>=0?' · उत्तीर्ण/प्रमोट '+x.p:'')+'</span><table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px"><tr>'+H.map(function(c){return '<th style="text-align:left;padding:4px;border-bottom:1px solid #cbd5e1;background:#f8fafc">'+esc2(c)+'</th>'}).join('')+'</tr>'
+  h+='<div class="card" style="padding:8px;overflow-x:auto"><b>कक्षा '+resLbl(R,t)+'</b> <span class="mu" style="font-size:12.5px">· '+t.r.length+' विद्यार्थी'+(x.ri>=0?' · उत्तीर्ण/प्रमोट '+x.p:'')+'</span><table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px"><tr>'+H.map(function(c){return '<th style="text-align:left;padding:4px;border-bottom:1px solid #cbd5e1;background:#f8fafc">'+esc2(c)+'</th>'}).join('')+'</tr>'
    +t.r.map(function(r){return '<tr>'+H.map(function(c,i){return '<td style="padding:4px;border-bottom:1px solid #eef2f7">'+esc2(r[i]||'')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>';
   sheet(h)};
 
@@ -7370,7 +7373,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    else if(type==='data'&&d.type==='f5'){buf.f5=buf.f5.concat(rowsF5(d.d))}
    else if(type==='data'&&d.type==='tc'){buf.tc=d.d}
    else if(type==='data'&&d.type==='school'){applySch(d.d);save()}
-   else if(type==='data'&&d.type==='res'){var rr=d.d||{};D.setuRes=D.setuRes&&D.setuRes.ses===rr.ses?D.setuRes:{ses:rr.ses,at:Date.now(),c:{}};D.setuRes.c[(rr.cls||'')+(rr.sec?'|'+rr.sec:'')]={cls:rr.cls,sec:rr.sec,h:rr.h||[],r:rr.r||[]};D.setuRes.at=Date.now();sum.res=(sum.res||0)+((rr.r||[]).length)}
+   else if(type==='data'&&d.type==='res'){resWipe();var rr=d.d||{};if((rr.r||[]).length){D.setuRes=D.setuRes&&D.setuRes.ses===rr.ses?D.setuRes:{ses:rr.ses,at:Date.now(),c:{}};D.setuRes.c[(rr.cls||'')+(rr.sec?'|'+rr.sec:'')]={cls:rr.cls,sec:rr.sec,h:rr.h||[],r:rr.r||[]};D.setuRes.at=Date.now();sum.res=(sum.res||0)+((rr.r||[]).length)}}
    else if(type==='data'&&d.type==='staff'){buf.staff=d.d;staffCmp(d.d)}
    else if(type==='data'&&d.type==='p10'){addP10(d.d);try{stfSave()}catch(e){}}
    else if(type==='done'||type==='stopped'){
