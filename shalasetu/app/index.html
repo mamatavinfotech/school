@@ -7042,7 +7042,7 @@ window.admList=admList=function(){
  var o=A1(),L=o.L,AO=(D&&D.adm)||{},n={},mx=0,mn=1e9;
  var TA=tcApply(L,AO),NA=nsoApply(L,AO);
  L.forEach(function(e){var ov=AO[e.key]||{};e.rsn=ov.rsn||(e.tc?'TC':e.nso?'Struck off':'');if(/^\d+$/.test(e.sr||'')){var v=+e.sr;n[v]=1;if(v>mx)mx=v;if(v<mn)mn=v}});
- try{TCL.forEach(function(t){var q=+t[0];if(q&&q<20000&&q>=mx)mx=q+1})}catch(_e){}/* v161: TC सूची के सबसे बड़े SR तक रजिस्टर */if(mx&&mx<20000)for(var v=1;v<mx;v++)if(!n[v]){var k='G|'+v,ov=AO[k]||{},e={sr:String(v),name:ov.name||'',fa:ov.fa||'',cls:ov.cls||'',key:k,keys:[k],sex:ov.sex||'',dob:ov.dob||'',adm:ov.adm||'',mob:ov.mob||'',vil:ov.vil||'',addr:'',rsn:ov.rsn||'',okd:false,pt:[],dup:false,dsr:false,dnm:false,nk0:'gap'+v,gap:1,yr:0};
+ try{TCL.forEach(function(t){var q=+t[0];if(q&&q<20000&&q>=mx)mx=q+1});Object.keys(AO).forEach(function(k){var q=/^G\|(\d+)$/.exec(k);if(q&&+q[1]<20000&&+q[1]>=mx&&AO[k]&&AO[k].name)mx=+q[1]+1})}catch(_e){}/* v161: TC सूची के सबसे बड़े SR तक रजिस्टर */if(mx&&mx<20000)for(var v=1;v<mx;v++)if(!n[v]){var k='G|'+v,ov=AO[k]||{},e={sr:String(v),name:ov.name||'',fa:ov.fa||'',cls:ov.cls||'',key:k,keys:[k],sex:ov.sex||'',dob:ov.dob||'',adm:ov.adm||'',mob:ov.mob||'',vil:ov.vil||'',addr:'',rsn:ov.rsn||'',okd:false,pt:[],dup:false,dsr:false,dnm:false,nk0:'gap'+v,gap:1,yr:0};
   if(TA.gap[v]){TA.put(e,TA.gap[v],'gap');if(!e.name)e.name=TA.gap[v][1];if(!e.rsn)e.rsn='TC'}
   else if(NA.gap[v]){NA.set(e,NA.gap[v]);if(!e.name)e.name=NA.gap[v][2];if(!e.cls)e.cls=NA.gap[v][3];if(!e.rsn)e.rsn='Struck off';e.yr=+NA.gap[v][4].slice(0,4)}
   var m=/^(\d{4})-(\d\d)/.exec(e.adm);if(m)e.yr=+m[2]>=4?+m[1]:+m[1]-1;L.push(e)}
@@ -7190,13 +7190,14 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  try{var _vA=vAdmP;vAdmP=function(){var h=_vA.apply(this,arguments),i=h.indexOf('<div class="card');return i<0?card()+h:h.slice(0,i)+card()+h.slice(i)}}catch(e){}
 
  function start(){reset();RAW={};PRE={};
-  var o=last(),T=['xls','staff','tc','f5']; /* क्रम: विद्यार्थी सूची → प्रपत्र 10 → TC → प्रपत्र 5 */
+  var o=last(),T=['xls','staff','tc','f5','res']; /* क्रम: विद्यार्थी सूची → प्रपत्र 10 → TC → प्रपत्र 5 */
   if(typeof SB.start2!=='function'){SB.start('["xls","tc","f5"]');return}
   var cfg={tasks:T,staffKnown:[]};
   if(o&&o.at){var d=new Date(o.at-7*864e5);cfg.tcFrom={m:d.getMonth()+1,y:d.getFullYear()}}
   /* जिनका पूरा प्रपत्र 10 पहले आ चुका (या PDF से जुड़ा), वे छोड़ें; अधूरे वालों का फिर से लें */
   try{cfg.staffKnown=(STF.list||[]).filter(function(x){return x.R&&x.R.empId&&(x.full||(x.p10&&x.file!=='शाला दर्पण'))}).map(function(x){return x.R.empId})}catch(e){}
   SB.start2(JSON.stringify(cfg))}
+ window.__setuAuto=function(){try{if(SB.hasLogin())start();else SB.setupLogin()}catch(e){}};
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-setu]');if(!b)return;e.stopPropagation();e.preventDefault();var a=b.dataset.setu;
   if(a==='login'){SB.setupLogin();return}
   if(a==='go'){start();return}
@@ -7266,6 +7267,24 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    D.setuTCL.push([sr,String(r[na]||'').trim(),no,iso,sesOf(iso),cl>=0?String(r[cl]||'').replace(/\s+/g,''):'',ri]);have[no]=1;nw++});
   tcSync();sum.tcNew=nw;return n}
 
+ /* ---- परिणाम (गत सत्र): पास होकर गए / पुराने बच्चों के SR रजिस्टर में ---- */
+ function resToReg(){var n=0;try{var L=admList().L,have={};L.forEach(function(e){if(e.sr&&!(e.gap&&!e.name))have[String(e.sr)]=1});D.adm=D.adm||{};
+  Object.keys((D.setuRes||{}).c||{}).forEach(function(k){var t=D.setuRes.c[k],H=t.h||[],R=t.r||[],s=-1;
+   H.forEach(function(h,i){var z=nz(h);if(s<0&&/^srno$|^sr$|srnumber|admission|^एसआर|प्रवेश/.test(z)&&!seqCol(R,i))s=i});
+   var na=col(H,/nameofstudent|studentname|^name|नाम/,/father|mother|पिता|माता/),fa=col(H,/father|पिता/);if(s<0||na<0)return;
+   R.forEach(function(r){var sr=String(r[s]||'').replace(/\D/g,'');if(!sr||have[sr])return;var g=D.adm['G|'+sr]=D.adm['G|'+sr]||{};if(!g.name){g.name=r[na];if(fa>=0)g.fa=r[fa];g.cls=t.cls+(t.sec?'-'+t.sec:'');g.src='res';n++}have[sr]=1})})}catch(e){}return n}
+ var RSEL='';
+ window.__setuResView=function(){var R=D.setuRes;
+  if(!R||!R.c||!Object.keys(R.c).length){sheet('<div class="card" style="text-align:center"><div style="font-size:40px">📝</div><b style="font-size:16px">गत वर्ष का परिणाम अभी नहीं आया</b><p class="mu" style="font-size:13.5px;line-height:1.7;margin:6px 0 0">Admin → शाला दर्पण से अपडेट करें — "रिजल्ट और प्रमोशन" से परिणाम अपने-आप आएगा।</p></div>');return}
+  var ks=Object.keys(R.c).sort(function(a,b){return (parseInt(a)||0)-(parseInt(b)||0)||a.localeCompare(b)});if(!R.c[RSEL])RSEL=ks[0];
+  function rc(t){var ri=col(t.h,/result|परिणाम|status|promot|remark/),p=0;if(ri>=0)t.r.forEach(function(r){if(/pass|उत्तीर्ण|promot|प्रमोट/i.test(r[ri]||''))p++});return {ri:ri,p:p}}
+  var h='<div class="card"><b style="font-size:16px">📝 परिणाम · सत्र '+esc2(R.ses||'')+'-'+esc2(String((+R.ses||0)+1).slice(2))+'</b><p class="mu" style="font-size:12.5px;margin:4px 0 0">शाला दर्पण के "रिजल्ट और प्रमोशन" से</p></div>'
+   +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px">'+ks.map(function(k){var t=R.c[k],x=rc(t),on=k===RSEL;return '<button class="btn" data-rsc="'+esc2(k)+'" style="padding:7px 2px;font-size:12.5px;line-height:1.35;'+(on?'background:#4f46e5;color:#fff':'background:#eef2ff;color:#3730a3')+'"><b style="font-size:14px">'+esc2(t.cls)+(t.sec?'-'+esc2(t.sec):'')+'</b><br>'+t.r.length+(x.ri>=0?' · ✓'+x.p:'')+'</button>'}).join('')+'</div>';
+  var t=R.c[RSEL],x=rc(t),H=t.h.slice(0,8);
+  h+='<div class="card" style="padding:8px;overflow-x:auto"><b>कक्षा '+esc2(t.cls)+(t.sec?'-'+esc2(t.sec):'')+'</b> <span class="mu" style="font-size:12.5px">· '+t.r.length+' विद्यार्थी'+(x.ri>=0?' · उत्तीर्ण/प्रमोट '+x.p:'')+'</span><table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px"><tr>'+H.map(function(c){return '<th style="text-align:left;padding:4px;border-bottom:1px solid #cbd5e1;background:#f8fafc">'+esc2(c)+'</th>'}).join('')+'</tr>'
+   +t.r.map(function(r){return '<tr>'+H.map(function(c,i){return '<td style="padding:4px;border-bottom:1px solid #eef2f7">'+esc2(r[i]||'')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>';
+  sheet(h)};
+
  /* ---- कर्मचारी ---- */
  function up(v){return String(v||'').toUpperCase().replace(/\s+/g,'')}
  function staffCmp(d){var H=(d.h||[]).map(nz),ei=-1,ni=-1;H.forEach(function(h,i){if(ei<0&&/employeeid/.test(h))ei=i;if(ni<0&&/^name/.test(h))ni=i});if(ei<0)return;
@@ -7327,6 +7346,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   if(b.dataset.ss==='x'){document.getElementById('setuS').remove();try{draw()}catch(x){}return}
   if(b.dataset.ss==='cp'){var tx=(document.getElementById('ssLog')||{}).textContent||'';try{navigator.clipboard.writeText(tx).then(function(){b.textContent='✅ कॉपी हो गया — अब चैट में चिपकाएँ'},function(){throw 0})}catch(e){var ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');b.textContent='✅ कॉपी हो गया — अब चैट में चिपकाएँ'}catch(x){}ta.remove()}return}
   if(b.dataset.ssc){DSEL=b.dataset.ssc;vDiff();return}
+  if(b.dataset.rsc){RSEL=b.dataset.rsc;window.__setuResView();return}
   var w=null;
   if(b.dataset.ssk!=null){var x=D.setuDiff[+b.dataset.ssk];if(!x)return;D.setuKeep=D.setuKeep||{};D.setuKeep[x.k+'|'+x.f]=nz(x.r);x.done='app';save();ding();vDiff();return}
   if(b.dataset.sst!=null){var y=D.setuDiff[+b.dataset.sst];if(!y)return;
@@ -7350,6 +7370,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    else if(type==='data'&&d.type==='f5'){buf.f5=buf.f5.concat(rowsF5(d.d))}
    else if(type==='data'&&d.type==='tc'){buf.tc=d.d}
    else if(type==='data'&&d.type==='school'){applySch(d.d);save()}
+   else if(type==='data'&&d.type==='res'){var rr=d.d||{};D.setuRes=D.setuRes&&D.setuRes.ses===rr.ses?D.setuRes:{ses:rr.ses,at:Date.now(),c:{}};D.setuRes.c[(rr.cls||'')+(rr.sec?'|'+rr.sec:'')]={cls:rr.cls,sec:rr.sec,h:rr.h||[],r:rr.r||[]};D.setuRes.at=Date.now();sum.res=(sum.res||0)+((rr.r||[]).length)}
    else if(type==='data'&&d.type==='staff'){buf.staff=d.d;staffCmp(d.d)}
    else if(type==='data'&&d.type==='p10'){addP10(d.d);try{stfSave()}catch(e){}}
    else if(type==='done'||type==='stopped'){
@@ -7359,6 +7380,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
     if(sum.regNew)L.push('प्रवेश रजिस्टर में जुड़े: <b>'+sum.regNew+'</b>');
     if(buf.tc){var nt=applyTc(buf.tc);sum.tc=nt;L.push('TC: <b>'+nt+'</b>'+(sum.tcNew?' ('+sum.tcNew+' नई रजिस्टर में जुड़ीं)':''))}
     if(buf.staff){try{stfSave()}catch(e){}L.push('कर्मचारी: <b>'+(sum.stSame||0)+'</b> पहले जैसे'+(sum.stNew?' · <b>'+sum.stNew+'</b> नए':'')+(sum.p10?' (प्रपत्र 10: '+sum.p10+')':''))}
+    if(sum.res){var ng=resToReg();L.push('गत वर्ष का परिणाम: <b>'+sum.res+'</b> विद्यार्थी'+(ng?' · रजिस्टर में नए SR: <b>'+ng+'</b>':''))}
     if(sum.fill)L.push('खाली खाने अपने-आप भरे: <b>'+sum.fill+'</b>');
     if(sum.sch)L.push('विद्यालय: <b>'+esc2(sum.sch)+'</b>');
     save();try{draw()}catch(e){}
@@ -7656,11 +7678,11 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function E(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
  function ID(){var s=(window.D&&D.set)||{},o=(window.D&&D.setuSch)||{};
   return {en:(s.en||'').trim(),hi:(s.hi||'').trim(),udise:s.udise||o.udise||'',sdid:s.sdid||o.sdid||'',office:s.office||o.office||'',peeo:s.peeo||o.peeo||''}}
- var TILES=[['sin','🏫','School Information','#e0f2fe',1],['cur','🎓','Student Details','#dcfce7',1],['stf','🏛️','Sansthapan','#fef3c7',0],['adm','📒','Admission Register','#ede9fe',1],['ordr','📜','Orders','#ffedd5',0],['shk','👩‍🏫','Teacher App','#fce7f3',0]];
+ var TILES=[['sin','🏫','School Information','#e0f2fe',1],['cur','🎓','Student Details','#dcfce7',1],['res','📝','Result','#fef9c3',2],['adm','📒','Admission Register','#ede9fe',1],['stf','🏛️','Sansthapan','#fef3c7',0],['ordr','📜','Orders','#ffedd5',0],['shk','👩‍🏫','Teacher App','#fce7f3',0],['sd','🔄','Shala Darpan','#e0f2fe',2]];
  function strip(){var i=ID(),P=[];
   if(i.udise)P.push('UDISE <b>'+E(i.udise)+'</b>');if(i.sdid)P.push('NIC-SD ID <b>'+E(i.sdid)+'</b>');if(i.office)P.push('Office ID <b>'+E(i.office)+'</b>');if(i.peeo)P.push('PEEO <b>'+E(i.peeo)+'</b>');
   return '<div class="hstrip">'+(P.length?P.join(' · '):'🔄 Admin → <b>Shala Darpan</b> — school details come automatically')+'</div>'}
- try{vHome=function(){return strip()+'<div class="hmt" style="grid-template-columns:repeat(3,1fr)!important">'+TILES.map(function(t){return '<button '+(t[4]?'data-htab':'data-go')+'="'+t[0]+'" style="--b:'+t[3]+'"><i>'+t[1]+'</i><b>'+t[2]+'</b></button>'}).join('')+'</div>'}}catch(e){}
+ try{vHome=function(){return strip()+'<div class="hmt" style="grid-template-columns:repeat(4,1fr)!important">'+TILES.map(function(t){return '<button '+(t[4]===2?'data-ssh':t[4]?'data-htab':'data-go')+'="'+t[0]+'" style="--b:'+t[3]+'"><i>'+t[1]+'</i><b>'+t[2]+'</b></button>'}).join('')+'</div>'}}catch(e){}
  /* ऊपर की उप-पंक्ति "School Result" की जगह */
  function hdr(){var p=document.querySelector('header p');if(p&&p.textContent!=='Shala Setu')p.textContent='Shala Setu'}
 
@@ -7710,6 +7732,9 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   d.style.cssText='position:fixed;inset:0;z-index:9998;background:#f4f6fb;overflow:auto;-webkit-overflow-scrolling:touch';
   d.innerHTML='<div style="max-width:560px;margin:0 auto;padding:10px 12px 30px"><button class="btn" style="background:#fff;color:#1e3a8a;border:1px solid #c7d2fe;margin-bottom:10px" onclick="this.closest(\'#ssFP\').remove()">← वापस</button>'+h+'</div>';
   document.body.appendChild(d)}
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ssh]');if(!b)return;e.stopPropagation();e.preventDefault();
+  if(b.dataset.ssh==='res'){if(window.__setuResView)window.__setuResView();else alert('परिणाम शाला सेतु ऐप से आता है')}
+  else if(b.dataset.ssh==='sd'){if(window.__setuAuto)window.__setuAuto();else alert('यह बटन Shala Setu एंड्रॉयड ऐप में चलता है')}},true);
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ssfp]');if(!b)return;e.stopPropagation();fillProg()},true);
  var _dr=draw;draw=function(){var r=_dr.apply(this,arguments);try{hdr();
    if(pg==='shk'){var mn=document.getElementById('mn');if(mn&&!document.getElementById('ssFPb')){var c=document.createElement('div');c.className='card';c.id='ssFPb';c.innerHTML='<button class="btn" data-ssfp="1" style="width:100%;background:#ecfdf5;color:#065f46;font-size:15px">📊 डेटा भरने की प्रगति (कक्षा-वार)</button>';mn.insertBefore(c,mn.firstChild)}}
