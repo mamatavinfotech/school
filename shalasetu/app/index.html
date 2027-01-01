@@ -7224,10 +7224,10 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   else if(k==='res'){h=x&&x.r&&x.r.length?'<div class="card"><b style="font-size:16px">3️⃣ परिणाम · कक्षा '+esc2(x.cls||'')+' · '+x.r.length+' विद्यार्थी</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">पहले 10 — सही हैं?</p>'+tb(x.h,x.r,10)+'</div>':'<div class="card" style="text-align:center"><div style="font-size:40px">😕</div><b>परिणाम नहीं आया</b><p class="mu" style="font-size:13px">📋 रिपोर्ट कॉपी करके Claude को भेजें</p></div>'}
   h+='<button class="btn" data-setu="log" style="width:100%;background:#f1f5f9;color:#334155">📋 पूरी रिपोर्ट</button>';
   sheet(h)}
- window.__setuAuto=function(){try{if(SB.hasLogin())start();else SB.setupLogin()}catch(e){}};
+ window.__setuAuto=function(){try{start()}catch(e){}};
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-setu]');if(!b)return;e.stopPropagation();e.preventDefault();var a=b.dataset.setu;
   if(a==='login'){SB.setupLogin();return}
-  if(a==='go'){if(window.__setuChoose)window.__setuChoose();else start();return}
+  if(a==='go'){start();return}
   if(a==='diff'){vDiff();return}
   if(a==='miss'){vMiss();return}
   if(a==='log'){vLog();return}},true);
@@ -7778,7 +7778,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   document.body.appendChild(d)}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ssh]');if(!b)return;e.stopPropagation();e.preventDefault();
   if(b.dataset.ssh==='res'){if(window.__setuResView)window.__setuResView();else alert('परिणाम शाला सखा ऐप से आता है')}
-  else if(b.dataset.ssh==='sd'){if(window.__setuChoose)window.__setuChoose();else if(window.__setuAuto)window.__setuAuto();else alert('यह बटन Shala Sakha एंड्रॉयड ऐप में चलता है')}},true);
+  else if(b.dataset.ssh==='sd'){if(window.__setuAuto)window.__setuAuto();else alert('यह बटन Shala Sakha एंड्रॉयड ऐप में चलता है')}},true);
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ssfp]');if(!b)return;e.stopPropagation();fillProg()},true);
  var _dr=draw;draw=function(){var r=_dr.apply(this,arguments);try{hdr();
    if(pg==='shk'){var mn=document.getElementById('mn');if(mn&&!document.getElementById('ssFPb')){var c=document.createElement('div');c.className='card';c.id='ssFPb';c.innerHTML='<button class="btn" data-ssfp="1" style="width:100%;background:#ecfdf5;color:#065f46;font-size:15px">📊 डेटा भरने की प्रगति (कक्षा-वार)</button>';mn.insertBefore(c,mn.firstChild)}}
