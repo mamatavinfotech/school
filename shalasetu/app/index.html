@@ -7194,7 +7194,8 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   if(typeof SB.start2!=='function'){SB.start('["xls","tc","f5"]');return}
   var cfg={tasks:T,staffKnown:[]};
   if(o&&o.at){var d=new Date(o.at-7*864e5);cfg.tcFrom={m:d.getMonth()+1,y:d.getFullYear()}}
-  try{cfg.staffKnown=(STF.list||[]).filter(function(x){return x.R&&x.R.empId}).map(function(x){return x.R.empId})}catch(e){}
+  /* जिनका पूरा प्रपत्र 10 पहले आ चुका (या PDF से जुड़ा), वे छोड़ें; अधूरे वालों का फिर से लें */
+  try{cfg.staffKnown=(STF.list||[]).filter(function(x){return x.R&&x.R.empId&&(x.full||(x.p10&&x.file!=='शाला दर्पण'))}).map(function(x){return x.R.empId})}catch(e){}
   SB.start2(JSON.stringify(cfg))}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-setu]');if(!b)return;e.stopPropagation();e.preventDefault();var a=b.dataset.setu;
   if(a==='login'){SB.setupLogin();return}
@@ -7286,10 +7287,15 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   [/\bblo\b/i,'blo'],[/epic/i,'epic'],[/vidhan\s*sabha|assembly/i,'vidhansabha'],[/ifms/i,'ifms'],[/ifsc/i,'ifsc'],[/account\s*no/i,'account'],[/employee\s*id/i,'empId'],[/staff\s*id/i,'staffId']];
  function addP10(o){if(!o||!o.id)return;try{var f=o.f||{},R={empId:o.id,name:o.name||''};
   Object.keys(f).forEach(function(k){for(var i=0;i<PMAP.length;i++)if(PMAP[i][0].test(k)){var key=PMAP[i][1];if(f[k]&&!(key==='name'&&R.name))R[key]=f[k];break}});
-  ['mobile','aadhaar'].forEach(function(k){if(R[k])R[k]=String(R[k]).replace(/\D/g,'')});R.p10raw=f;
+  ['mobile','aadhaar'].forEach(function(k){if(R[k])R[k]=String(R[k]).replace(/\D/g,'')});
+  /* तारीखें dd-mm-yyyy; जन्म तिथि सही साल की न हो तो न लें (वरना "सेवानिवृत्त" दिखता) */
+  ['dob','joinGovt','joinEdu','joinHere'].forEach(function(k){if(!R[k])return;var v=String(R[k]),m=/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(v)||(function(x){return x?[0,x[3],x[2],x[1]]:null})(/(\d{4})-(\d\d)-(\d\d)/.exec(v));if(!m){delete R[k];return}R[k]=('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2)+'-'+m[3]});
+  if(R.dob){var yy=+R.dob.slice(-4);if(yy<1955||yy>2008)delete R.dob}
+  R.p10raw=f;var FULL=Object.keys(f).length>25;
   var x=STF.list.find(function(y){return y.R&&up(y.R.empId)===up(o.id)});
-  if(x){for(var k in R)if(!x.R[k]||k==='p10raw')x.R[k]=R[k];x.old=0;x.p10=1;x.file='शाला दर्पण';x.at=sFmt(new Date())}
-  else STF.list.push({id:Math.random().toString(36).slice(2,9),R:R,p10:1,file:'शाला दर्पण',at:sFmt(new Date())});
+  if(x){var own=x.file==='शाला दर्पण';if(own&&x.R.dob&&!R.dob){var y0=+String(x.R.dob).slice(-4);if(y0<1955||y0>2008)delete x.R.dob}
+   for(var k in R)if(!x.R[k]||k==='p10raw'||own)x.R[k]=R[k];x.old=0;x.p10=1;if(FULL)x.full=1;x.file='शाला दर्पण';x.at=sFmt(new Date())}
+  else STF.list.push({id:Math.random().toString(36).slice(2,9),R:R,p10:1,full:FULL?1:0,file:'शाला दर्पण',at:sFmt(new Date())});
   sum.p10=(sum.p10||0)+1}catch(e){try{SB.log('p10 '+e)}catch(x){}}}
 
  /* ---- विद्यालय की पहचान ---- */
