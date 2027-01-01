@@ -7204,6 +7204,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   if(k==='p10'){cfg.tasks=['staff'];cfg.staffOne=1}
   else if(k==='tc'){cfg.tasks=['tc']}
   else if(k==='res'){cfg.tasks=['res'];cfg.resOne=1;cfg.secs=await secsNow()}
+  else if(k==='manual'){cfg.tasks=[];cfg.manual=1}
   SB.start2(JSON.stringify(cfg))}
  window.__setuChoose=function(){try{if(!SB.hasLogin()){SB.setupLogin();return}}catch(e){}
   var B=function(k,ic,t,sub,bg,fg){return '<button data-sst="'+k+'" style="border:0;border-radius:14px;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:'+bg+';color:'+fg+';padding:12px;margin:0 0 8px"><span style="font-size:24px">'+ic+'</span><span><b style="font-size:15px">'+t+'</b><br><span style="font-size:12px;opacity:.85">'+sub+'</span></span></button>'};
@@ -7211,7 +7212,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    +B('p10','1️⃣','प्रपत्र 10 — एक कर्मचारी','Print दबाकर प्रिंट प्रीव्यू से पूरा प्रपत्र','#fff7ed','#9a3412')
    +B('tc','2️⃣','TC सूची','टी.सी. जारी विद्यार्थी सूची','#ecfdf5','#065f46')
    +B('res','3️⃣','परिणाम — एक कक्षा','रिजल्ट और प्रमोशन से','#eef2ff','#3730a3')
-   +'</div><div class="card">'+B('all','▶','पूरा अपडेट','सारे काम एक साथ (सब कदम ठीक होने के बाद)','#0284c7','#fff')+'</div>')};
+   +'</div>'+(window.SS_BLANK?'<div class="card">'+B('manual','📸','पोर्टल खुद चलाएँ — ऐप को सिखाएँ','हर ज़रूरी पन्ने पर 📸 पन्ना सहेजें दबाएँ','#fef9c3','#854d0e')+'</div>':'')+'<div class="card">'+B('all','▶','पूरा अपडेट','सारे काम एक साथ (सब कदम ठीक होने के बाद)','#0284c7','#fff')+'</div>')};
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-sst]');if(!b)return;e.stopPropagation();e.preventDefault();var k=b.dataset.sst;var d=document.getElementById('setuS');if(d)d.remove();if(k==='all')start();else startStep(k)},true);
  function stepShow(){var k=STEP,x=STEPD,h='';STEP='';
   var tb=function(H,R,n){H=(H||[]).slice(0,7);return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr>'+H.map(function(c){return '<th style="text-align:left;padding:4px;background:#f1f5f9;border-bottom:1px solid #cbd5e1">'+esc2(c)+'</th>'}).join('')+'</tr>'+(R||[]).slice(0,n).map(function(r){return '<tr>'+H.map(function(c,i){return '<td style="padding:4px;border-bottom:1px solid #eef2f7">'+esc2(r[i]||'')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'};
@@ -7219,6 +7220,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    h=K.length?'<div class="card"><b style="font-size:16px">1️⃣ प्रपत्र 10 · '+esc2(x.name||x.id||'')+'</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">प्रिंट प्रीव्यू से <b>'+K.length+'</b> बिंदु पढ़े — देखकर बताइए सही हैं या नहीं</p><table style="width:100%;font-size:13px;border-collapse:collapse">'+K.map(function(q){return '<tr><td class="mu" style="padding:4px;border-bottom:1px solid #eef2f7;width:45%">'+esc2(q)+'</td><td style="padding:4px;border-bottom:1px solid #eef2f7"><b>'+esc2(f[q])+'</b></td></tr>'}).join('')+'</table></div>'
     :'<div class="card" style="text-align:center"><div style="font-size:40px">😕</div><b>प्रपत्र 10 नहीं पढ़ पाए</b><p class="mu" style="font-size:13px">📋 रिपोर्ट कॉपी करके Claude को भेजें</p></div>'}
   else if(k==='tc'){h=x&&x.r&&x.r.length?'<div class="card"><b style="font-size:16px">2️⃣ TC सूची · '+x.r.length+' विद्यार्थी</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">पहले 10 नाम — सही हैं?</p>'+tb(x.h,x.r,10)+'</div>':'<div class="card" style="text-align:center"><div style="font-size:40px">😕</div><b>TC सूची नहीं आई</b><p class="mu" style="font-size:13px">📋 रिपोर्ट कॉपी करके Claude को भेजें</p></div>'}
+  else if(k==='manual'){var lg='';try{lg=SB.runLog()}catch(e){}var nS=(lg.match(/📸 पन्ना \d+:/g)||[]).length;h='<div class="card" style="text-align:center"><div style="font-size:40px">📸</div><b style="font-size:16px">'+nS+' पन्ने सहेजे</b><p class="mu" style="font-size:13px;line-height:1.7">नीचे "📋 पूरी रिपोर्ट" → कॉपी करके Claude को भेजें। इसमें सिर्फ़ पन्नों का ढाँचा है — नाम/नंबर छिपे हैं।</p></div>'}
   else if(k==='res'){h=x&&x.r&&x.r.length?'<div class="card"><b style="font-size:16px">3️⃣ परिणाम · कक्षा '+esc2(x.cls||'')+' · '+x.r.length+' विद्यार्थी</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">पहले 10 — सही हैं?</p>'+tb(x.h,x.r,10)+'</div>':'<div class="card" style="text-align:center"><div style="font-size:40px">😕</div><b>परिणाम नहीं आया</b><p class="mu" style="font-size:13px">📋 रिपोर्ट कॉपी करके Claude को भेजें</p></div>'}
   h+='<button class="btn" data-setu="log" style="width:100%;background:#f1f5f9;color:#334155">📋 पूरी रिपोर्ट</button>';
   sheet(h)}
