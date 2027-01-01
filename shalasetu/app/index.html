@@ -7667,6 +7667,10 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   var mn=document.getElementById('mn');if(!mn)return;var c=document.createElement('div');c.id='ssEmp';c.className='card';c.style.cssText='text-align:center;margin:10px 12px';
   c.innerHTML='<div style="text-align:left;margin-bottom:6px"><button class="btn" data-go="home" style="background:#eef2ff;color:#1e3a8a;border:1px solid #c7d2fe;padding:6px 12px">🏠 Home</button></div><div style="font-size:40px">🎓</div><b style="font-size:16px">अभी विद्यार्थी नहीं जुड़े</b><p class="mu" style="font-size:13.5px;line-height:1.7;margin:6px 0 0">होम पर नीचे 🔒 Admin खोलें → <b>शाला दर्पण से अपडेट</b> दबाएँ। विद्यार्थी, NIC और TC अपने-आप आ जाएँगे।</p>';
   mn.insertBefore(c,mn.firstChild)}catch(e){}}
+ /* Drive अभी नहीं जुड़ी: चौहटन वाला Drive-अपडेट/बैकअप न चलाएँ; ऐप वेबसाइट से अपने-आप नई रहती है */
+ try{sessionStorage.setItem('drvwarn','1')}catch(e){}
+ try{var _uc=updCheck;updCheck=function(auto){if(auto)return;try{updMsg('✅ Shala Setu हमेशा अपने-आप नई रहती है — अलग से अपडेट करने की ज़रूरत नहीं।')}catch(e){alert('Shala Setu हमेशा अपने-आप नई रहती है।')}}}catch(e){}
+ try{var _dc=drvCall;drvCall=function(act,o,url){if(!(url||(window.DRV&&DRV.url)))return Promise.reject(new Error('Drive बैकअप अभी नहीं जुड़ा — डेटा इसी फ़ोन में सुरक्षित है।'));return _dc.apply(this,arguments)}}catch(e){}
  /* पहली बार */
  function boot(){repl();watch(document);hdr();try{if(pg==='home')draw()}catch(e){}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else setTimeout(boot,0);
