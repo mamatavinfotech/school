@@ -7669,7 +7669,12 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   mn.insertBefore(c,mn.firstChild)}catch(e){}}
  /* Drive अभी नहीं जुड़ी: चौहटन वाला Drive-अपडेट/बैकअप न चलाएँ; ऐप वेबसाइट से अपने-आप नई रहती है */
  try{sessionStorage.setItem('drvwarn','1')}catch(e){}
- try{var _uc=updCheck;updCheck=function(auto){if(auto)return;try{updMsg('✅ Shala Setu हमेशा अपने-आप नई रहती है — अलग से अपडेट करने की ज़रूरत नहीं।')}catch(e){alert('Shala Setu हमेशा अपने-आप नई रहती है।')}}}catch(e){}
+ function apkV(){try{return +ShalaSetu.version()||0}catch(e){return 0}}
+ try{var _uc=updCheck;updCheck=function(auto){if(auto)return;var v=apkV();try{ShalaSetu.checkUpdate()}catch(e){}
+  var m='📱 आपके फ़ोन में Shala Setu <b>1.'+v+'</b> है।<br>नया वर्जन होगा तो कुछ ही सेकंड में स्क्रीन के सबसे नीचे पीली पट्टी <b>"नया वर्जन आया है — अपडेट करें"</b> आएगी, उसे दबाएँ।<br>पट्टी न आए तो आपकी ऐप नई है।';
+  try{updMsg(m)}catch(e){alert(m.replace(/<[^>]+>/g,''))}}}catch(e){}
+ function verTxt(){var v=apkV();if(!v)return;var e=document.getElementById('tml');if(e&&!/1\.\d/.test(e.textContent))e.textContent='Version 1.'+v}
+ setInterval(verTxt,1500);
  try{var _dc=drvCall;drvCall=function(act,o,url){if(!(url||(window.DRV&&DRV.url)))return Promise.reject(new Error('Drive बैकअप अभी नहीं जुड़ा — डेटा इसी फ़ोन में सुरक्षित है।'));return _dc.apply(this,arguments)}}catch(e){}
  /* पहली बार */
  function boot(){repl();watch(document);hdr();try{if(pg==='home')draw()}catch(e){}}
