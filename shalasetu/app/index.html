@@ -7750,9 +7750,14 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   else if(a[0]==='ses'){o.ses=a[1];fiPrev()}else if(a[0]==='col')fiColPick(+a[1]);
   else if(a[0]==='set'){var i=+a[1],f=a[2]||'';if(f)o.map=o.map.map(function(x){return x===f?'':x});o.map[i]=f;fiPrev()}}
  window.__fiOpen=function(){FI=null;fiHome()};
- /* एडमिन पट्टी में बटन */
- (function fiBtn(){var b=document.getElementById('upbar');if(!b){setTimeout(fiBtn,800);return}if(document.getElementById('fimpb'))return;
-  var x=document.createElement('button');x.className='btn';x.id='fimpb';x.style.background='#4f46e5';x.textContent='📂 फ़ाइल से जोड़ें';x.onclick=function(e){e.preventDefault();window.__fiOpen()};b.insertBefore(x,b.firstChild)})();
+ /* Admin पोर्टल → अपलोड केंद्र में सबसे ऊपर */
+ function fiAdm(){if(window.SS_BLANK)return;var H=[].slice.call(document.querySelectorAll('.card h3')).find(function(h){return /अपलोड केंद्र/.test(h.textContent)});if(!H||document.getElementById('fimpA'))return;
+  var r=document.createElement('div');r.id='fimpA';r.style.cssText='display:flex;gap:10px;align-items:center;padding:10px;margin:4px 0 6px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px';
+  r.innerHTML='<div style="font-size:28px">📂</div><div style="flex:1"><b style="font-size:15px">फ़ाइल से जोड़ें</b><br><span class="mu" style="font-size:12.5px">Excel · Word · PDF — ऐप खुद पहचानेगी, पुराना डेटा नहीं बदलेगा</span></div><button class="btn" style="background:#4f46e5;padding:8px 12px;font-size:13.5px;white-space:nowrap">📥 चुनें</button>';
+  r.querySelector('button').onclick=function(e){e.preventDefault();e.stopPropagation();window.__fiOpen()};
+  var p=H.parentNode.querySelector('p');if(p&&p.nextSibling)H.parentNode.insertBefore(r,p.nextSibling);else H.parentNode.insertBefore(r,H.nextSibling)}
+ function fiAdmBk(){if(!window.SS_BLANK)return;[].forEach.call(document.querySelectorAll('.card p'),function(p){if(!p.__h&&/ऑनलाइन backup/.test(p.textContent)){p.__h=1;p.style.display='none'}})}
+ new MutationObserver(function(){try{fiAdm();fiAdmBk()}catch(e){}}).observe(document.documentElement,{childList:true,subtree:true});
 
 /*GDRV*/
 
@@ -7780,7 +7785,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    await gdF(tok,'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})}
   /* पुराने बैकअप: आख़िरी 15 रखें */
   try{var L2=await gdList(tok,fid);for(var i=15;i<L2.length;i++)await gdF(tok,'https://www.googleapis.com/drive/v3/files/'+L2[i].id,{method:'DELETE'})}catch(e){}
-  gdP({last:Date.now(),on:1,err:''});return nm}
+  gdP({last:Date.now(),on:1,err:''});try{gdFoot()}catch(e){}return nm}
  async function gdConnect(){sheet('<div class="card" style="text-align:center;padding:30px"><b>⏳ Google से जोड़ रहे हैं…</b></div>');
   try{var tok=await gdTok(true),em='';try{var r=await gdF(tok,'https://www.googleapis.com/oauth2/v3/userinfo');em=(await r.json()).email||''}catch(e){}
    gdP({on:1,email:em});var fid=await gdFolder(tok),L=await gdList(tok,fid);
@@ -7807,16 +7812,72 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   if(k==='con')gdConnect();
   else if(k==='now'){b.textContent='⏳ बैकअप हो रहा है…';gdBackup(true).then(function(){ding();gdHome()},function(e){gdP({err:e.message});gdHome()})}
   else if(k==='list')gdShowList();
-  else if(k==='off'){if(confirm('इस फ़ोन से Drive हटाएँ? Drive में रखे बैकअप नहीं मिटेंगे।')){try{localStorage.removeItem(GDK)}catch(e){}gdHome()}}
+  else if(k==='off'){if(confirm('इस फ़ोन से Drive हटाएँ? Drive में रखे बैकअप नहीं मिटेंगे।')){try{localStorage.removeItem(GDK)}catch(e){}try{document.getElementById('setuS').remove()}catch(e){}gdGate()}}
   else if(k.indexOf('r|')===0){var id=k.slice(2);if(confirm('यह बैकअप वापस लाएँ? इस फ़ोन का अभी का डेटा उसी से बदल जाएगा।'))gdRestore(id)}}
  /* अपने-आप: बदलाव के बाद (5 सेकंड रुककर) और रोज़ एक बार */
  window.__gdAuto=function(){var s=gdS();if(!s.on||!window.ShalaSetu||!window.ShalaSetu.gAuth)return;clearTimeout(GW);GW=setTimeout(function(){gdBackup(false).catch(function(e){if(e.message!=='need_ui')gdP({err:e.message.slice(0,80)})})},5000)};
  setTimeout(function(){var s=gdS();if(s.on&&(!s.last||Date.now()-s.last>20*3600e3))window.__gdAuto()},20000);
  window.__gdOpen=function(){gdHome()};
- (function gdBtn(){var b=document.getElementById('upbar');if(!b){setTimeout(gdBtn,900);return}if(document.getElementById('gdb'))return;
-  var old=document.getElementById('drvb');if(old&&window.SS_BLANK)old.style.display='none';
-  var x=document.createElement('button');x.className='btn';x.id='gdb';x.style.background='#1d4ed8';x.textContent='☁ Google Drive बैकअप';x.onclick=function(e){e.preventDefault();window.__gdOpen()};
-  var f=document.getElementById('fimpb');if(f&&f.nextSibling)b.insertBefore(x,f.nextSibling);else b.insertBefore(x,b.firstChild)})();
+ /* पहली बार खोलते ही: Google Drive से जोड़ना ज़रूरी (जुड़े बिना आगे नहीं) */
+ function gdCan(){return !!(window.SS_BLANK&&window.ShalaSetu&&window.ShalaSetu.gAuth)}
+ function gdGate(msg){if(!gdCan()||gdS().on)return;var d=document.getElementById('gdGate');if(!d){d=document.createElement('div');d.id='gdGate';d.style.cssText='position:fixed;inset:0;z-index:99990;background:linear-gradient(180deg,#eef4ff,#f8fafc);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';document.body.appendChild(d)}
+  var lg='';try{var im=document.querySelector('header img, #hero img, img');lg=im&&im.src?im.src:''}catch(e){}
+  d.innerHTML='<div style="max-width:380px;width:100%;text-align:center;font-family:inherit">'+(lg?'<img src="'+lg+'" style="width:96px;height:96px;border-radius:22px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.1)">':'<div style="font-size:60px">📘</div>')+
+   '<h2 style="margin:14px 0 4px;font-size:22px;color:#1e3a8a">शाला सखा में स्वागत है</h2><p style="font-size:15px;color:#334155;line-height:1.6;margin:0 0 18px">शुरू करने के लिए <b>विद्यालय की Gmail</b> चुनें।<br>आपका सारा डेटा उसी की Google Drive में सुरक्षित रहेगा — फ़ोन बदले या ऐप हटे, तब भी नहीं खोएगा।</p>'+
+   '<button id="gdGo" style="width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;background:#1d4ed8;color:#fff;box-shadow:0 4px 12px rgba(29,78,216,.3)">🔗 Google Drive से जोड़ें</button>'+
+   (msg?'<p style="background:#fef2f2;color:#991b1b;border-radius:10px;padding:9px 12px;font-size:13.5px;margin:12px 0 0">'+esc2(msg)+'</p>':'')+
+   '<p style="font-size:12.5px;color:#64748b;margin:14px 0 0">🔒 ऐप सिर्फ़ अपना बनाया "Shala Sakha Backup" फ़ोल्डर देखती है — बाकी Drive नहीं।</p></div>';
+  document.getElementById('gdGo').onclick=gdGateGo}
+ async function gdGateGo(){var b=document.getElementById('gdGo');if(b){b.disabled=true;b.textContent='⏳ Google खुल रहा है…'}
+  try{var tok=await gdTok(true),em='';try{var r=await gdF(tok,'https://www.googleapis.com/oauth2/v3/userinfo');em=(await r.json()).email||''}catch(e){}
+   var fid=await gdFolder(tok),L=await gdList(tok,fid);gdP({on:1,email:em});try{document.getElementById('gdGate').remove()}catch(e){}gdFoot();
+   if(L.length&&!gdHasData()){gdAskRestore(L[0]);return}
+   await gdBackup(false).catch(function(){});cheer();
+   pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! Google Drive जुड़ गई</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">'+esc2(em)+'<br>अब बैकअप अपने-आप होगा</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">आगे बढ़ें</button>')}
+  catch(e){gdGate(/इंटरनेट|network|Failed to fetch/i.test(e.message)?'इंटरनेट चालू करके दोबारा दबाएँ':e.message)}}
+ /* नीचे पट्टी: Backup की जगह Drive की स्थिति */
+ function gdFoot(){if(!window.SS_BLANK)return;var e=document.getElementById('drl');if(!e)return;var s=gdS(),ok=!!s.on&&!s.err,
+   t=s.on?(s.err?'Drive ⚠':'Drive ✓ '+(s.last?new Date(s.last).toLocaleDateString('en-GB').slice(0,5):'')):'Drive से जोड़ें';
+  if(e.getAttribute('data-gdt')===t)return;e.setAttribute('data-gdt',t);e.innerHTML='<span class="bd'+(ok?'':' bad')+'"></span>'+esc2(t)}
+ document.addEventListener('click',function(ev){if(!window.SS_BLANK)return;var e=ev.target.closest&&ev.target.closest('#drl');if(!e)return;ev.preventDefault();ev.stopPropagation();
+  if(!gdCan()){alert('Google Drive शाला सखा एंड्रॉयड ऐप में जुड़ती है');return}if(gdS().on)gdHome();else gdGate()},true);
+ setInterval(gdFoot,1500);
+ setTimeout(function(){gdGate()},1200);
+
+/*ADMG*/
+
+ /* ==== Admin पोर्टल (शाला सखा): 3 टाइल → अंदर छोटी टाइलें → फिर वही काम ==== */
+ var AG={g:null,c:null};
+ var AGC=[ /* [कुंजी, समूह, पहचान, आइकन, नाम] */
+  ['set','sch',/स्कूल सेटिंग/,'🏫','नाम, लोगो व फ़ोटो'],['lh','sch',/लेटर पैड/,'📄','लेटर पैड'],['si','sch',/School Information|विद्यालय जानकारी पेज/,'📜','जानकारी पेज (इतिहास, गैलरी…)'],
+  ['sd','data',/शाला दर्पण से अपडेट/,'🔄','शाला दर्पण'],['up','data',/अपलोड केंद्र/,'📤','अन्य फ़ाइलें (NIC, आदेश नमूने…)'],
+  ['bk','safe',/बैकअप और रिस्टोर/,'💾','बैकअप फ़ाइल / Restore'],['sec','safe',/सुरक्षा/,'🔑','पासवर्ड बदलें'],['dz','safe',/खतरनाक काम/,'⚠️','सारा डेटा मिटाएँ'],
+  ['x1','',/Admin पोर्टल/,'',''],['x2','',/ऐप का वर्ज़न/,'','']];
+ var AGG=[['sch','🏫','विद्यालय','नाम, लोगो, लेटर पैड, जानकारी पेज','#e0f2fe','#075985'],['data','📥','डेटा जोड़ें','फ़ाइल से · शाला दर्पण से','#dcfce7','#166534'],['safe','🔐','बैकअप व सुरक्षा','बैकअप फ़ाइल, पासवर्ड','#fef3c7','#92400e']];
+ function agCls(el){var t=(el.querySelector('h3')||el.querySelector('summary')||el.querySelector('b')||el).textContent||'';if(el.id==='setuC')t='शाला दर्पण से अपडेट';for(var i=0;i<AGC.length;i++)if(AGC[i][2].test(t))return AGC[i];return null}
+ function agTile(k,ic,t,sub,bg,fg,big){return '<button data-agt="'+k+'" style="border:1px solid rgba(0,0,0,.06);background:'+bg+';color:'+fg+';border-radius:16px;padding:'+(big?'16px 12px':'12px 10px')+';text-align:left;display:flex;gap:10px;align-items:center;width:100%;font-family:inherit;cursor:pointer"><span style="font-size:'+(big?30:24)+'px">'+ic+'</span><span style="flex:1"><b style="display:block;font-size:'+(big?16:14.5)+'px">'+t+'</b>'+(sub?'<span style="font-size:12px;opacity:.8">'+sub+'</span>':'')+'</span><span style="opacity:.5">›</span></button>'}
+ function agApply(){if(!window.SS_BLANK||typeof pg==='undefined')return;var root=document.getElementById('mn');if(!root)return;if(pg!=='admp'){AG={g:null,c:null};return}
+  var top=document.getElementById('agTop');if(!top){top=document.createElement('div');top.id='agTop';root.insertBefore(top,root.firstChild)}
+  var els=[].slice.call(root.children).filter(function(e){return e.id!=='agTop'&&!e.id.match(/^apm$/)});
+  els.forEach(function(e){if(e.dataset.agk==null){var c=agCls(e);e.dataset.agk=c?c[0]:'';if(c&&c[0]==='si'){var h=e.querySelector('h3');if(h)h.innerHTML=h.innerHTML.replace('School Information','विद्यालय जानकारी पेज')}if(c&&c[0]==='set'){var h2=e.querySelector('h3');if(h2)h2.innerHTML=h2.innerHTML.replace('स्कूल सेटिंग','नाम, लोगो व फ़ोटो');var ie=e.querySelector('#apEn'),ih=e.querySelector('#apHi');if(ie)ie.placeholder='शाला दर्पण से अपने-आप आएगा';if(ih)ih.placeholder='विद्यालय का नाम हिंदी में लिखें'}
+   if(e.id==='setuC'){var g=e.querySelector('div[style*="grid-template-columns:1fr 1fr;gap:7px"]');if(g)g.style.display='none'}
+   if(c&&c[0]==='up'){var fa=e.querySelector('#fimpA');if(fa)fa.remove()}}});
+  var h='';
+  if(!AG.g){h='<div style="display:flex;justify-content:flex-end;align-items:center;margin:0 2px 10px"><button data-agt="lock" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;padding:6px 12px;font-size:13px;font-family:inherit">🔒 Lock</button></div><div style="display:grid;gap:10px">'+AGG.map(function(g){return agTile('g|'+g[0],g[1],g[2],g[3],g[4],g[5],1)}).join('')+'</div>'}
+  else{var G=AGG.find(function(g){return g[0]===AG.g})||AGG[0];
+   h='<div style="display:flex;align-items:center;gap:8px;margin:2px 0 10px"><button data-agt="'+(AG.c?'g|'+AG.g:'home')+'" style="border:1px solid #c7d2fe;background:#fff;color:#1e3a8a;border-radius:10px;padding:6px 12px;font-size:13.5px;font-family:inherit">← '+(AG.c?G[2]:'Admin')+'</button><b style="font-size:16px">'+G[1]+' '+G[2]+'</b></div>';
+   if(!AG.c){var subs=AGC.filter(function(c){return c[1]===AG.g&&els.some(function(e){return e.dataset.agk===c[0]})});
+    h+='<div style="display:grid;gap:8px">'+(AG.g==='data'?agTile('fi','📂','फ़ाइल से जोड़ें','Excel · Word · PDF — ऐप खुद पहचानेगी','#eef2ff','#3730a3',0):'')+subs.map(function(c){return agTile('c|'+c[0],c[3],c[4],'',c[0]==='dz'?'#fef2f2':'#f8fafc',c[0]==='dz'?'#991b1b':'#1e293b',0)}).join('')+'</div>'}}
+  if(top.__h!==h){top.innerHTML=h;top.__h=h}
+  els.forEach(function(e){var k=e.dataset.agk,show=!!(AG.c&&k===AG.c);e.style.display=show?'':'none';if(show&&e.tagName==='DETAILS')e.open=true;if(show){var d=e.querySelector('details');if(d&&k==='dz')d.open=true}})}
+ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-agt]');if(!b)return;ev.preventDefault();ev.stopPropagation();var k=b.dataset.agt;
+  if(k==='lock'){var l=document.querySelector('[data-ap="lock"]');if(l)l.click();return}
+  if(k==='fi'){window.__fiOpen();return}
+  if(k==='home')AG={g:null,c:null};else if(k.indexOf('g|')===0)AG={g:k.slice(2),c:null};else if(k.indexOf('c|')===0)AG.c=k.slice(2);
+  agApply();scrollTo(0,0)},true);
+ (function agWatch(){var root=document.getElementById('mn');if(!root){setTimeout(agWatch,800);return}new MutationObserver(function(){try{agApply()}catch(e){}}).observe(root,{childList:true});try{agApply()}catch(e){}})();
+ /* पट्टी के नीचे: "All rights reserved" नहीं; पूरा नाम */
+ if(window.SS_BLANK)setInterval(function(){try{var c=document.querySelector('.ft-copy');if(c&&c.style.display!=='none')c.style.display='none';var b=document.querySelector('.ft-by b');if(b&&b.textContent==='Piyush Sharma')b.textContent='Piyush Kumar Sharma'}catch(e){}},1500);
 
 /*GDRV-END*/
 /*FIMP-END*/
