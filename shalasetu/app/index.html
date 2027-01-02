@@ -7597,6 +7597,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   try{if(u.fresh){var w0=await fiW();if(w0)w0.eval('(function(){var id=CURID;if(id&&SCH[id]){delete SCH[id];CURID=Object.keys(SCH)[0]||null;saveSch();useSchool(CURID);try{build()}catch(e){}}})()')}
    if(u.sch){var w=await fiW(),S=JSON.parse(u.sch);if(w&&S.id){w.__fiU=S;w.eval('(function(S){if(S.d){SCH[S.id]=SCH[S.id]||{m:{school:""}};SCH[S.id].d=S.d}else{delete SCH[S.id]}AJ=S.aj||{};saveAJ();saveSch();useSchool(CURID);try{build()}catch(e){}})(window.__fiU)')}}
    if(u.t==='res')D.setuRes=u.res?JSON.parse(u.res):undefined;if(u.t==='tc'&&u.tcl!=null&&D.setuTCL){D.setuTCL.length=u.tcl;try{tcSync()}catch(e){}}
+   if(u.ctov!=null){localStorage.setItem('sd_main_ctov',u.ctov);try{window.__ctApply&&window.__ctApply()}catch(e){}}if(u.admx!=null)D.admX=JSON.parse(u.admx);if(u.stf!=null){try{var S2=JSON.parse(u.stf);STF.list.length=0;S2.list.forEach(function(x){STF.list.push(x)});stfSave()}catch(e){}}
    D.setuDiff=JSON.parse(u.diff||'[]');try{save()}catch(e){}localStorage.removeItem('ss_fimp_undo');
    pop('<b style="font-size:16px">↩️ पहले जैसा कर दिया</b><p style="font-size:14px">फ़ाइल से जोड़ा हुआ हटा दिया गया।</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>')}catch(e){alert('वापस नहीं हो पाया: '+e.message)}}
  async function fiStuSave(){var o=FI,p=o.plan,w=p.w;
@@ -7640,6 +7641,43 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function fiTcSave(){var o=FI,c=o.plan.c;if(c.na<0||c.tn<0)throw new Error('नाम या टी.सी. नंबर वाला कॉलम नहीं मिला');fiUndoSave(null);sum={};
   var H=['SR No.','Name of Student','Father Name','Book No.','TC Date','Class','TC Reason'],R=o.rows.map(function(r){var g=function(i){return i>=0?String(r[i]==null?'':r[i]):''};return [g(c.sr),g(c.na),g(c.fa),g(c.tn),fiDate(g(c.dt)),g(c.cl),g(c.rs)]});
   applyTc({h:H,r:R});try{save()}catch(e){}return sum.tcNew||0}
+
+ /* ---- कक्षाध्यापक ---- */
+ function fiCol(re){var Z=FI.H.map(fz);for(var i=0;i<Z.length;i++)if(re.test(Z[i]))return i;return -1}
+ async function fiCtPlan(){var o=FI,ci=o.map.indexOf('cls'),si=o.map.indexOf('sec'),ti=fiCol(/classteacher|कक्षाध्यापक|कक्षाअध्यापक|teachername|शिक्षककानाम|^teacher$|^शिक्षक$/),ov={},cur={};
+  try{ov=JSON.parse(localStorage.getItem('sd_main_ctov')||'{}')||{}}catch(e){}
+  try{var w=await fiW();(w&&w.__ctList?w.__ctList():[]).forEach(function(c){if(c.n)cur[c.c]=c.n})}catch(e){}
+  var nw=[],old=0,seen={};if(ci>=0&&ti>=0)o.rows.forEach(function(r){var c=fiCls(r[ci]);if(!c.c)return;var s=si>=0?fiSec(r[si]):c.s;var k=c.c+'-'+(s||'A'),n=String(r[ti]||'').replace(/\s+/g,' ').trim().toUpperCase();if(!n||seen[k])return;seen[k]=1;
+   if(ov[k]||cur[k]||(!s&&(ov[String(c.c)]||cur[String(c.c)])))old++;else nw.push({k:k,n:n})});
+  o.plan={ci:ci,ti:ti,nw:nw,old:old}}
+ function fiCtSave(){var p=FI.plan,ov={};try{ov=JSON.parse(localStorage.getItem('sd_main_ctov')||'{}')||{}}catch(e){}fiUndoSave(null);
+  try{var u=JSON.parse(localStorage.getItem('ss_fimp_undo'));u.ctov=JSON.stringify(ov);localStorage.setItem('ss_fimp_undo',JSON.stringify(u))}catch(e){}
+  p.nw.forEach(function(x){ov[x.k]=x.n});localStorage.setItem('sd_main_ctov',JSON.stringify(ov));try{window.__ctApply&&window.__ctApply()}catch(e){}try{save()}catch(e){}return p.nw.length}
+ /* ---- प्रवेश रजिस्टर (पुराने विद्यार्थी भी): सिर्फ़ वे SR जो रजिस्टर में नहीं हैं ---- */
+ function fiIso(v){var d=fiDate(v),m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(d);return m?m[3]+'-'+m[2]+'-'+m[1]:''}
+ function fiRegPlan(){var o=FI,L=[];try{L=window.admList().L}catch(e){}var XX=(D&&D.admX)||{},bySR={};L.forEach(function(e){if(e.sr)bySR[String(e.sr).toUpperCase()]=e});
+  var nw=[],old=0,bad=0,nosr=0,seen={};o.rows.forEach(function(r){var y=fiRow(r,o.map,null);if(!y.name)return;var sr=String(o.map.indexOf('sr')>=0?r[o.map.indexOf('sr')]:'').replace(/\.0+$/,'').trim().toUpperCase();
+   if(!sr){nosr++;return}if(seen[sr])return;seen[sr]=1;var e=bySR[sr];if(e||XX['X|'+sr]){if(e&&fz(e.name).slice(0,4)!==fz(y.name).slice(0,4))bad++;else old++;return}
+   var adm=fiIso(o.map.indexOf('doa')>=0?r[o.map.indexOf('doa')]:''),yr=adm?(+adm.slice(5,7)>=4?+adm.slice(0,4):+adm.slice(0,4)-1):0;
+   nw.push({sr:sr,name:y.name,fa:y.father,cls:y.cls?String(y.cls)+(y.sec&&y.sec!=='A'?'-'+y.sec:''):'',yr:yr||'',sex:y.g==='F'?'G':y.g==='M'?'B':'',dob:fiIso(o.map.indexOf('dob')>=0?r[o.map.indexOf('dob')]:''),adm:adm,mob:y.mobile,vil:'',addr:y.addr})});
+  o.plan={nw:nw,old:old,bad:bad,nosr:nosr}}
+ function fiRegSave(){var p=FI.plan;fiUndoSave(null);try{var u=JSON.parse(localStorage.getItem('ss_fimp_undo'));u.admx=JSON.stringify(D.admX||{});localStorage.setItem('ss_fimp_undo',JSON.stringify(u))}catch(e){}
+  D.admX=D.admX&&typeof D.admX==='object'?D.admX:{};p.nw.forEach(function(x){D.admX['X|'+x.sr]=x});try{save()}catch(e){}return p.nw.length}
+ /* ---- प्रपत्र 10 / कार्मिक सूची: नए कार्मिक जुड़ें, पुराने के सिर्फ़ खाली खाने भरें (बैंक विवरण कभी नहीं) ---- */
+ var SMAP=[[/^(name|teachername|employeename|staffname|नाम|कार्मिककानाम|कर्मचारीकानाम|शिक्षककानाम)$/,'name'],[/postname|^post$|designation|पदनाम|^पद$/,'post'],[/subject|विषय/,'subject'],[/employeeid|empid|कर्मचारीआईडी|एम्प्लॉईआईडी/,'empId'],
+  [/dateofbirth|^dob$|जन्मतिथि/,'dob'],[/father|पिता/,'father'],[/mother|माता/,'mother'],[/gender|लिंग/,'gender'],[/caste|category|जाति|वर्ग/,'category'],[/mobile|मोबाइल|phone/,'mobile'],[/email|ईमेल/,'email'],
+  [/aadh?a?ar|आधार/,'aadhaar'],[/pan/,'pan'],[/joininghere|currentschooljoining|इसविद्यालयमें|वर्तमानविद्यालय/,'joinHere'],[/governmentservice|firstjoining|प्रथमनियुक्ति/,'joinGovt'],[/address|पता/,'address'],[/blood|रक्त/,'blood']];
+ function fiStfPlan(){var o=FI,Z=o.H.map(fz),cm=Z.map(function(z){if(/account|खाता|ifsc|micr|bank|बैंक/.test(z))return '';for(var i=0;i<SMAP.length;i++)if(SMAP[i][0].test(z))return SMAP[i][1];return ''});
+  var seen={};cm=cm.map(function(k){if(!k||seen[k])return '';seen[k]=1;return k});
+  var L=(typeof STF!=='undefined'&&STF.list)||[],nw=[],fill=[],old=0;
+  o.rows.forEach(function(r){var R={};cm.forEach(function(k,i){var v=String(r[i]==null?'':r[i]).replace(/\s+/g,' ').trim();if(k&&v)R[k]=v});if(!R.name)return;R.name=R.name.toUpperCase();
+   if(R.mobile)R.mobile=R.mobile.replace(/\.0+$/,'').replace(/\D/g,'').slice(-10);if(R.aadhaar)R.aadhaar=R.aadhaar.replace(/\D/g,'');['dob','joinHere','joinGovt'].forEach(function(k){if(R[k])R[k]=fiDate(R[k])});
+   var x=L.find(function(y){return y.R&&((R.empId&&up(y.R.empId)===up(R.empId))||up(y.R.name)===up(R.name))});
+   if(!x){nw.push(R);return}old++;for(var k in R)if(k!=='name'&&!String(x.R[k]||'').trim())fill.push({x:x,k:k,v:R[k]})});
+  o.plan={cm:cm,nw:nw,fill:fill,old:old}}
+ function fiStfSave(){var p=FI.plan;fiUndoSave(null);try{var u=JSON.parse(localStorage.getItem('ss_fimp_undo'));u.stf=JSON.stringify(STF);localStorage.setItem('ss_fimp_undo',JSON.stringify(u))}catch(e){}
+  p.fill.forEach(function(f){f.x.R[f.k]=f.v});p.nw.forEach(function(R){STF.list.push({id:Math.random().toString(36).slice(2,9),R:R,file:'फ़ाइल',at:sFmt(new Date())})});
+  try{stfSave()}catch(e){}try{save()}catch(e){}return p.nw.length}
  /* ---- स्क्रीन ---- */
  function fiChip(k,on,l,col){return '<button class="btn" data-fi="'+k+'" style="padding:8px 11px;font-size:13.5px;margin:0 6px 6px 0;'+(on?'background:#4f46e5!important;color:#fff!important;border:1px solid #4f46e5!important':'background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important')+(col?';'+col:'')+'">'+l+'</button>'}
  function fiHome(){var u=null;try{u=JSON.parse(localStorage.getItem('ss_fimp_undo')||'null')}catch(e){}
@@ -7661,7 +7699,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function fiFixHtml(){var o=FI,f=o.fix||{};return '<div class="card"><b style="font-size:14px">फ़ाइल में कक्षा नहीं लिखी — कौन सी कक्षा है?</b><div style="margin-top:8px">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(c){return fiChip('fc|'+c,f.c===c,c)}).join('')+'</div><div>'+['','A','B','C','D'].map(function(s){return fiChip('fs|'+s,(f.s||'')===s,s||'कोई वर्ग नहीं')}).join('')+'</div></div>'}
  async function fiPrev(){var o=FI,t=o.t,h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="background:#eef2ff;color:#3730a3;border-radius:8px;padding:5px 10px;font-size:13.5px;font-weight:600">पहचाना: '+FIT[t][0]+' '+FIT[t][1]+'</span><button class="btn" data-fi="home" style="background:#fff!important;color:#475569!important;border:1px solid #cbd5e1!important;font-size:12.5px;padding:5px 9px">बदलें</button></div><div class="mu" style="font-size:12px;margin-top:6px">'+esc2(o.name)+' · '+o.rows.length+' पंक्तियाँ</div></div>',ok=false,msg='';
   var needCls=(t==='stu'||t==='res')&&o.map.indexOf('cls')<0;
-  if(t==='reg'||t==='p10'||t==='ct'){h+='<div class="card" style="background:#fffbeb;border:1px solid #fde68a"><b style="color:#92400e">'+FIT[t][1]+' फ़ाइल से जोड़ना अगले अपडेट में आएगा।</b><p style="font-size:13.5px;color:#92400e;margin:6px 0 0">'+(t==='reg'?'अभी विद्यार्थी सूची जोड़ेंगे तो नए बच्चे प्रवेश रजिस्टर में अपने-आप आ जाते हैं।':t==='p10'?'अभी प्रपत्र 10 शाला दर्पण टाइल से पूरा आता है।':'अभी कक्षाध्यापक शाला दर्पण टाइल से आते हैं।')+'</p></div>';sheet(h+'<button class="btn" data-fi="home" style="width:100%">🔙 वापस</button>');return}
+  var noSec=0;
   if(needCls)h+=fiFixHtml();
   if(t==='stu'){if(o.map.indexOf('name')<0)msg='नाम वाला कॉलम नहीं मिला — नीचे मिलान में किसी कॉलम को "नाम" चुनें';else if(needCls&&!(o.fix&&o.fix.c))msg='ऊपर कक्षा चुनें';
    else{await fiStuPlan();var p=o.plan;ok=p.nw.length+p.fill.length+p.diff.length>0;
@@ -7678,17 +7716,28 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
     h+='<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fiNum('नई कक्षाओं का परिणाम',q.nw.length,'#ecfdf5','#065f46')+fiNum('पहले से है (नहीं बदलेगा)',q.skip.length,'#f1f5f9','#334155')+'</div>'+
      (q.nw.length?'<div style="font-size:13px;margin-top:8px;color:#334155">'+q.nw.map(function(k){return 'कक्षा '+k.replace('|','-')+' ('+q.G[k].r.length+')'}).join(' · ')+'</div>':'')+'</div>';
     if(q.other)msg='ऐप में सत्र '+D.setuRes.ses+' का परिणाम पहले से है — दूसरे सत्र का उसके ऊपर नहीं चढ़ेगा';else if(!ok)msg='इन कक्षाओं का परिणाम पहले से है — कुछ नहीं बदलेगा'}}
+  else if(t==='ct'){await fiCtPlan();var c3=o.plan;if(c3.ci<0||c3.ti<0)msg='कक्षा या कक्षाध्यापक वाला कॉलम नहीं मिला';else{ok=c3.nw.length>0;
+    h+='<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fiNum('नए कक्षाध्यापक',c3.nw.length,'#ecfdf5','#065f46')+fiNum('पहले से तय (नहीं बदलेंगे)',c3.old,'#f1f5f9','#334155')+'</div>'+(c3.nw.length?'<table style="width:100%;font-size:13px;margin-top:8px;border-collapse:collapse">'+c3.nw.slice(0,12).map(function(x){return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px 0">कक्षा '+esc2(x.k)+'</td><td>'+esc2(x.n)+'</td></tr>'}).join('')+'</table>':'')+'</div>';if(!ok)msg='सब कक्षाओं के कक्षाध्यापक पहले से तय हैं'}}
+  else if(t==='reg'){if(o.map.indexOf('name')<0||o.map.indexOf('sr')<0)msg='नाम या एस.आर. नं. वाला कॉलम नहीं मिला — नीचे मिलान में चुनें';else{fiRegPlan();var r3=o.plan;ok=r3.nw.length>0;
+    h+='<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fiNum('रजिस्टर में नए',r3.nw.length,'#ecfdf5','#065f46')+fiNum('पहले से हैं (नहीं बदलेंगे)',r3.old,'#f1f5f9','#334155')+'</div>'+
+     (r3.bad?'<div style="background:#fef2f2;color:#991b1b;border-radius:8px;padding:7px 10px;font-size:13px;margin-top:8px">'+r3.bad+' SR नंबर रजिस्टर में किसी और नाम से हैं — इन्हें नहीं छुआ</div>':'')+(r3.nosr?'<div style="background:#fffbeb;color:#92400e;border-radius:8px;padding:7px 10px;font-size:13px;margin-top:8px">'+r3.nosr+' पंक्तियों में SR नंबर नहीं — छोड़ दीं</div>':'')+'</div>';if(!ok&&!msg)msg='इस फ़ाइल के सब SR रजिस्टर में पहले से हैं'}}
+  else if(t==='p10'){fiStfPlan();var s3=o.plan;if(s3.cm.indexOf('name')<0)msg='कार्मिक के नाम वाला कॉलम नहीं मिला';else{ok=s3.nw.length+s3.fill.length>0;
+    h+='<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fiNum('नए कार्मिक',s3.nw.length,'#ecfdf5','#065f46')+fiNum('पहले से हैं (नहीं बदलेंगे)',s3.old,'#f1f5f9','#334155')+'</div>'+(s3.fill.length?'<div style="background:#eff6ff;color:#1e40af;border-radius:8px;padding:7px 10px;font-size:13px;margin-top:8px">'+s3.fill.length+' खाली खाने फ़ाइल से भरे जाएँगे</div>':'')+'<div class="mu" style="font-size:12px;margin-top:8px">बैंक खाता / IFSC नहीं लिए जाते</div>'+
+     (s3.nw.length?'<table style="width:100%;font-size:13px;margin-top:8px;border-collapse:collapse">'+s3.nw.slice(0,6).map(function(R){return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px 0">'+esc2(R.name)+'</td><td class="mu">'+esc2(R.post||'')+'</td></tr>'}).join('')+'</table>':'')+'</div>';if(!ok)msg='इस फ़ाइल में जोड़ने लायक कुछ नया नहीं है'}}
   else if(t==='tc'){fiTcPlan();var c=o.plan;if(c.c.na<0||c.c.tn<0)msg='नाम या टी.सी. नंबर वाला कॉलम नहीं मिला';else{ok=c.nw>0;
     h+='<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fiNum('नई टी.सी.',c.nw,'#ecfdf5','#065f46')+fiNum('पहले से हैं (नहीं बदलेंगी)',c.old,'#f1f5f9','#334155')+'</div></div>';if(!ok)msg='सारी टी.सी. पहले से ऐप में हैं'}}
   if(msg)h+='<div class="card" style="background:#fef2f2;color:#991b1b;font-size:14px;text-align:center">'+esc2(msg)+'</div>';
   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-fi="home" style="background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important">रद्द करें</button><button class="btn" data-fi="'+(ok?'save':'no')+'" style="'+(ok?'background:#059669!important;color:#fff!important':'background:#e2e8f0!important;color:#94a3b8!important')+';border:0!important;font-size:15.5px">✅ सहेजें</button></div>';
-  h+=t==='stu'?'<div style="height:10px"></div>'+fiMapHtml():'';
+  h+=(t==='stu'||t==='reg')?'<div style="height:10px"></div>'+fiMapHtml():'';
   sheet(h)}
  function fiColPick(i){var o=FI,h='<div class="card"><b>फ़ाइल का कॉलम: '+esc2(o.H[i]||'(खाली)')+'</b><p class="mu" style="font-size:13px;margin:4px 0 10px">यह ऐप में किस खाने में जाए?</p>'+Object.keys(FIF).map(function(f){return fiChip('set|'+i+'|'+f,o.map[i]===f,FIF[f][0])}).join('')+fiChip('set|'+i+'|',!o.map[i],'छोड़ दें')+'</div>';sheet(h)}
  async function fiSave(){var o=FI,n=0,what='';try{
    if(o.t==='stu'){n=await fiStuSave();what=n+' नए विद्यार्थी जुड़ गए'+(o.plan.fill.length?' · '+o.plan.fill.length+' खाली खाने भरे':'')}
    else if(o.t==='res'){n=fiResSave();what=o.plan.nw.length+' कक्षाओं का परिणाम जुड़ गया ('+n+' विद्यार्थी)'}
    else if(o.t==='tc'){n=fiTcSave();what=n+' नई टी.सी. जुड़ गईं'}
+   else if(o.t==='ct'){n=fiCtSave();what=n+' कक्षाओं के कक्षाध्यापक तय हो गए'}
+   else if(o.t==='reg'){n=fiRegSave();what=n+' विद्यार्थी प्रवेश रजिस्टर में जुड़े'}
+   else if(o.t==='p10'){n=fiStfSave();what=(n?n+' नए कार्मिक जुड़े':'कार्मिकों के खाली खाने भरे')+(o.plan.fill.length&&n?' · '+o.plan.fill.length+' खाली खाने भरे':'')}
    cheer();try{document.getElementById('setuS').remove()}catch(e){}try{draw()}catch(e){}
    pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! '+esc2(what)+'</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">पुराना डेटा सुरक्षित'+(o.t==='stu'&&o.plan.diff.length?' · '+o.plan.diff.length+' अंतर, अंतर सूची में':'')+'</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>');
    FI=null}catch(e){alert('सहेजा नहीं गया: '+e.message)}}
