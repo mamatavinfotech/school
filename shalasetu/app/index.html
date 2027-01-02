@@ -7768,6 +7768,8 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function gdTok(inter){return new Promise(function(ok,no){var B=window.ShalaSetu;if(!B||!B.gAuth){no(new Error('यह सुविधा शाला सखा एंड्रॉयड ऐप (नई APK) में चलती है'));return}
   var t=setTimeout(function(){window.__gTok=null;no(new Error('Google से जवाब नहीं आया'))},inter?180000:25000);
   window.__gTok=function(tok,err){clearTimeout(t);window.__gTok=null;if(tok)ok(tok);else no(new Error(err==='cancel'?'आपने Google चुनना रोक दिया':err==='need_ui'?'need_ui':'Google से नहीं जुड़ा: '+err))};try{B.gAuth(!!inter)}catch(e){clearTimeout(t);no(e)}})}
+ async function gdScope(tok){try{var r=await fetch('https://www.googleapis.com/oauth2/v3/tokeninfo?access_token='+encodeURIComponent(tok)),j=await r.json();return /auth\/drive\.file/.test(j.scope||'')}catch(e){return true}}
+ var GD_NOSCOPE='Google की स्क्रीन पर "Google Drive" वाले डिब्बे पर ✔ टिक लगाकर जारी रखें। दोबारा दबाएँ — इस बार टिक ज़रूर लगाएँ।';
  async function gdF(tok,url,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+tok},opt.headers||{});var r=await fetch(url,opt);if(!r.ok){var tx='';try{tx=await r.text()}catch(e){}throw new Error('Drive '+r.status+' '+tx.slice(0,120))}return r}
  async function gdFolder(tok){var s=gdS();if(s.fid){try{var r0=await gdF(tok,'https://www.googleapis.com/drive/v3/files/'+s.fid+'?fields=id,trashed');var j0=await r0.json();if(j0.id&&!j0.trashed)return s.fid}catch(e){}}
   var q=encodeURIComponent("name='"+GFN+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
@@ -7787,12 +7789,12 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   try{var L2=await gdList(tok,fid);for(var i=15;i<L2.length;i++)await gdF(tok,'https://www.googleapis.com/drive/v3/files/'+L2[i].id,{method:'DELETE'})}catch(e){}
   gdP({last:Date.now(),on:1,err:''});try{gdFoot()}catch(e){}return nm}
  async function gdConnect(){sheet('<div class="card" style="text-align:center;padding:30px"><b>⏳ Google से जोड़ रहे हैं…</b></div>');
-  try{var tok=await gdTok(true),em='';try{var r=await gdF(tok,'https://www.googleapis.com/oauth2/v3/userinfo');em=(await r.json()).email||''}catch(e){}
+  try{var tok=await gdTok(true),em='';if(!(await gdScope(tok)))throw new Error('noscope');try{var r=await gdF(tok,'https://www.googleapis.com/oauth2/v3/userinfo');em=(await r.json()).email||''}catch(e){}
    gdP({on:1,email:em});var fid=await gdFolder(tok),L=await gdList(tok,fid);
    if(L.length&&!gdHasData()){gdHome();gdAskRestore(L[0]);return}
    await gdBackup(false).catch(function(){});cheer();gdHome();
    pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! Google Drive जुड़ गई</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">'+esc2(em)+'<br>बैकअप अब अपने-आप होगा</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>')}
-  catch(e){gdHome();alert(e.message)}}
+  catch(e){gdHome();alert(gdMsg(e))}}
  function gdAskRestore(f){pop('<b style="font-size:17px">☁ Drive में पिछला बैकअप मिला</b><p style="font-size:14px;margin:8px 0">'+esc2(f.name.replace(/^ShalaSakha_|\.json$/g,''))+'<br>इसे इस फ़ोन में वापस लाएँ?</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="gdNo" style="background:#fff;color:#334155;border:1px solid #cbd5e1">अभी नहीं</button><button class="btn" id="gdYes" style="background:#059669;color:#fff">✅ वापस लाएँ</button></div>');
   document.getElementById('gdNo').onclick=function(){document.getElementById('setuP').remove()};document.getElementById('gdYes').onclick=function(){document.getElementById('setuP').remove();gdRestore(f.id)}}
  async function gdRestore(id){try{var tok=await gdTok(true),r=await gdF(tok,'https://www.googleapis.com/drive/v3/files/'+id+'?alt=media'),tx=await r.text();
@@ -7830,12 +7832,13 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   if(msg==='old'){var bo=document.getElementById('gdGo');bo.textContent='⬇️ नया शाला सखा डाउनलोड करें';bo.insertAdjacentHTML('afterend','<p style="background:#fffbeb;color:#92400e;border-radius:10px;padding:9px 12px;font-size:13.5px;margin:12px 0 0">यह पुराना ऐप है — Google Drive नए ऐप में जुड़ती है। डाउनलोड करके इंस्टॉल करें, आपका डेटा बना रहेगा।</p>');bo.onclick=function(){try{window.ShalaSetu.checkUpdate()}catch(e){location.href='https://mamatavinfotech.github.io/school/shalasetu/'}};return}
   document.getElementById('gdGo').onclick=gdGateGo}
  async function gdGateGo(){var b=document.getElementById('gdGo');if(b){b.disabled=true;b.textContent='⏳ Google खुल रहा है…'}
-  try{var tok=await gdTok(true),em='';try{var r=await gdF(tok,'https://www.googleapis.com/oauth2/v3/userinfo');em=(await r.json()).email||''}catch(e){}
+  try{var tok=await gdTok(true),em='';if(!(await gdScope(tok)))throw new Error('noscope');try{var r=await gdF(tok,'https://www.googleapis.com/oauth2/v3/userinfo');em=(await r.json()).email||''}catch(e){}
    var fid=await gdFolder(tok),L=await gdList(tok,fid);gdP({on:1,email:em});try{document.getElementById('gdGate').remove()}catch(e){}gdFoot();
    if(L.length&&!gdHasData()){gdAskRestore(L[0]);return}
    await gdBackup(false).catch(function(){});cheer();
    pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! Google Drive जुड़ गई</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">'+esc2(em)+'<br>अब बैकअप अपने-आप होगा</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">आगे बढ़ें</button>')}
-  catch(e){gdGate(/इंटरनेट|network|Failed to fetch/i.test(e.message)?'इंटरनेट चालू करके दोबारा दबाएँ':e.message)}}
+  catch(e){gdGate(gdMsg(e))}}
+ function gdMsg(e){var m=String(e&&e.message||e);if(m==='noscope'||/insufficient.*scope|403/i.test(m))return GD_NOSCOPE;if(/इंटरनेट|network|Failed to fetch/i.test(m))return 'इंटरनेट चालू करके दोबारा दबाएँ';if(/cancel|रोक दिया/i.test(m))return 'Gmail चुनना बीच में रुक गया — दोबारा दबाएँ';return m.slice(0,140)}
  /* नीचे पट्टी: Backup की जगह Drive की स्थिति */
  function gdFoot(){if(!window.SS_BLANK)return;var e=document.getElementById('drl');if(!e)return;var s=gdS(),ok=!!s.on&&!s.err,
    t=s.on?(s.err?'Drive ⚠':'Drive ✓ '+(s.last?new Date(s.last).toLocaleDateString('en-GB').slice(0,5):'')):'Drive से जोड़ें';
