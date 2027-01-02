@@ -7820,13 +7820,14 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  window.__gdOpen=function(){gdHome()};
  /* पहली बार खोलते ही: Google Drive से जोड़ना ज़रूरी (जुड़े बिना आगे नहीं) */
  function gdCan(){return !!(window.SS_BLANK&&window.ShalaSetu&&window.ShalaSetu.gAuth)}
- function gdGate(msg){if(!gdCan()||gdS().on)return;var d=document.getElementById('gdGate');if(!d){d=document.createElement('div');d.id='gdGate';d.style.cssText='position:fixed;inset:0;z-index:99990;background:linear-gradient(180deg,#eef4ff,#f8fafc);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';document.body.appendChild(d)}
+ function gdGate(msg){if(!window.SS_BLANK||gdS().on)return;if(!window.ShalaSetu)return;if(!window.ShalaSetu.gAuth){msg='old'}var d=document.getElementById('gdGate');if(!d){d=document.createElement('div');d.id='gdGate';d.style.cssText='position:fixed;inset:0;z-index:99990;background:linear-gradient(180deg,#eef4ff,#f8fafc);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';document.body.appendChild(d)}
   var lg='';try{var im=document.querySelector('header img, #hero img, img');lg=im&&im.src?im.src:''}catch(e){}
   d.innerHTML='<div style="max-width:380px;width:100%;text-align:center;font-family:inherit">'+(lg?'<img src="'+lg+'" style="width:96px;height:96px;border-radius:22px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.1)">':'<div style="font-size:60px">📘</div>')+
    '<h2 style="margin:14px 0 4px;font-size:22px;color:#1e3a8a">शाला सखा में स्वागत है</h2><p style="font-size:15px;color:#334155;line-height:1.6;margin:0 0 18px">शुरू करने के लिए <b>विद्यालय की Gmail</b> चुनें।<br>आपका सारा डेटा उसी की Google Drive में सुरक्षित रहेगा — फ़ोन बदले या ऐप हटे, तब भी नहीं खोएगा।</p>'+
    '<button id="gdGo" style="width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;background:#1d4ed8;color:#fff;box-shadow:0 4px 12px rgba(29,78,216,.3)">🔗 Google Drive से जोड़ें</button>'+
-   (msg?'<p style="background:#fef2f2;color:#991b1b;border-radius:10px;padding:9px 12px;font-size:13.5px;margin:12px 0 0">'+esc2(msg)+'</p>':'')+
+   (msg&&msg!=='old'?'<p style="background:#fef2f2;color:#991b1b;border-radius:10px;padding:9px 12px;font-size:13.5px;margin:12px 0 0">'+esc2(msg)+'</p>':'')+
    '<p style="font-size:12.5px;color:#64748b;margin:14px 0 0">🔒 ऐप सिर्फ़ अपना बनाया "Shala Sakha Backup" फ़ोल्डर देखती है — बाकी Drive नहीं।</p></div>';
+  if(msg==='old'){var bo=document.getElementById('gdGo');bo.textContent='⬇️ नया शाला सखा डाउनलोड करें';bo.insertAdjacentHTML('afterend','<p style="background:#fffbeb;color:#92400e;border-radius:10px;padding:9px 12px;font-size:13.5px;margin:12px 0 0">यह पुराना ऐप है — Google Drive नए ऐप में जुड़ती है। डाउनलोड करके इंस्टॉल करें, आपका डेटा बना रहेगा।</p>');bo.onclick=function(){try{window.ShalaSetu.checkUpdate()}catch(e){location.href='https://mamatavinfotech.github.io/school/shalasetu/'}};return}
   document.getElementById('gdGo').onclick=gdGateGo}
  async function gdGateGo(){var b=document.getElementById('gdGo');if(b){b.disabled=true;b.textContent='⏳ Google खुल रहा है…'}
   try{var tok=await gdTok(true),em='';try{var r=await gdF(tok,'https://www.googleapis.com/oauth2/v3/userinfo');em=(await r.json()).email||''}catch(e){}
