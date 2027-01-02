@@ -7198,7 +7198,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   try{cfg.staffKnown=(STF.list||[]).filter(function(x){return x.R&&x.R.empId&&((x.full&&x.R.p10v>=2)||(x.p10&&x.file!=='शाला दर्पण'))}).map(function(x){return x.R.empId})}catch(e){}
   secsNow().then(function(x){if(x&&x.length)cfg.secs=x;SB.start2(JSON.stringify(cfg))},function(){SB.start2(JSON.stringify(cfg))})}
  var STEP='',STEPD=null;
- async function secsNow(){try{var w=await window.__dashBoot(),Q={};X(w).D.forEach(function(s){if(!s.tc)Q[String(s.cls)+'|'+String(s.sec||'')]=1});return Object.keys(Q)}catch(e){return []}}
+ async function secsNow(){try{var w=await Promise.race([window.__dashBoot(),new Promise(function(r){setTimeout(function(){r(null)},5000)})]);if(!w)return [];var Q={};X(w).D.forEach(function(s){if(!s.tc)Q[String(s.cls)+'|'+String(s.sec||'')]=1});return Object.keys(Q)}catch(e){return []}}
  async function startStep(k){reset();RAW={};PRE={};STEP=k;STEPD=null;
   var cfg={tasks:[],staffKnown:[]};
   if(k==='p10'){cfg.tasks=['staff'];cfg.staffOne=1}
@@ -7224,7 +7224,18 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
   else if(k==='res'){h=x&&x.r&&x.r.length?'<div class="card"><b style="font-size:16px">3️⃣ परिणाम · कक्षा '+esc2(x.cls||'')+' · '+x.r.length+' विद्यार्थी</b><p class="mu" style="font-size:12.5px;margin:4px 0 8px">पहले 10 — सही हैं?</p>'+tb(x.h,x.r,10)+'</div>':'<div class="card" style="text-align:center"><div style="font-size:40px">😕</div><b>परिणाम नहीं आया</b><p class="mu" style="font-size:13px">📋 रिपोर्ट कॉपी करके Claude को भेजें</p></div>'}
   h+='<button class="btn" data-setu="log" style="width:100%;background:#f1f5f9;color:#334155">📋 पूरी रिपोर्ट</button>';
   sheet(h)}
- window.__setuAuto=function(){try{start()}catch(e){}};
+ /* टाइल दबाते ही पता चले; दोबारा दबाने पर दूसरा लॉगिन पन्ना न खुले */
+ var SDB=0;
+ function sdWait(t){var d=document.getElementById('sdWait');if(!t){if(d)d.remove();return}if(!d){d=document.createElement('div');d.id='sdWait';d.style.cssText='position:fixed;left:12px;right:12px;bottom:18px;z-index:99980;background:#0c4a6e;color:#fff;border-radius:14px;padding:13px 14px;font-size:15px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(d)}
+  d.innerHTML='<span style="display:inline-block;width:20px;height:20px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sdspin 0.9s linear infinite"></span><span style="flex:1">'+t+'</span>';
+  if(!document.getElementById('sdspinCss')){var st=document.createElement('style');st.id='sdspinCss';st.textContent='@keyframes sdspin{to{transform:rotate(360deg)}}';document.head.appendChild(st)}}
+ window.__setuAuto=function(){
+  if(SDB&&Date.now()-SDB<120000){sdWait('⏳ शाला दर्पण खुल रहा है — दोबारा दबाने की ज़रूरत नहीं, कृपया रुकें…');try{navigator.vibrate&&navigator.vibrate([30,60,30])}catch(e){}return}
+  var hl=true;try{hl=SB.hasLogin()}catch(e){}if(!hl){try{start()}catch(e){}return}
+  SDB=Date.now();try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}ding();
+  sdWait('✅ दबा दिया — शाला दर्पण खुल रहा है, कृपया रुकें…');
+  setTimeout(function(){if(SDB&&Date.now()-SDB>=115000){SDB=0;sdWait('')}},120000);
+  try{start()}catch(e){SDB=0;sdWait('')}};
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-setu]');if(!b)return;e.stopPropagation();e.preventDefault();var a=b.dataset.setu;
   if(a==='login'){SB.setupLogin();return}
   if(a==='go'){start();return}
@@ -7242,7 +7253,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function snap(w){var o={},q=X(w);try{q.D.forEach(function(s){var k=q.fk(s),r={};FLD.forEach(function(f){r[f]=s[f]});o[k]=r})}catch(e){}return o}
  async function applyXls(o){
   var bin=atob(o.b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-  var w=await window.__dashBoot();
+  var w=await Promise.race([window.__dashBoot(),new Promise(function(r){setTimeout(function(){r(null)},7000)})]);
   if(!w){var fr=document.getElementById('csh')||document.getElementById('csf');try{if(fr&&fr.contentWindow&&fr.contentWindow.document.getElementById('fi'))w=fr.contentWindow}catch(e){}} /* नया विद्यालय: सूची अभी खाली */
   if(!w)throw new Error('विद्यार्थी सूची नहीं खुली');
   var n0=0;try{n0=w.eval('D.length')}catch(e){}
@@ -7455,7 +7466,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    else if(type==='data'&&d.type==='schinfo'){var si=d.d||{};si.at=Date.now();D.setuSch2=si;sum.sch2=1;save()}
    else if(type==='data'&&d.type==='staff'){buf.staff=d.d;staffCmp(d.d)}
    else if(type==='data'&&d.type==='p10'){if(STEP==='p10')STEPD=d.d;addP10(d.d);try{stfSave()}catch(e){}}
-   else if(type==='done'||type==='stopped'){
+   else if(type==='done'||type==='stopped'){SDB=0;sdWait('');
     var L=[];
     if(sum.stu!=null)L.push('विद्यार्थी: <b>'+sum.stu+'</b>'+(sum.stuChg?' ('+(sum.stuChg>0?'+':'')+sum.stuChg+')':''));
     if(buf.f5.length){try{var w=await window.__dashBoot(),r=w.__nicApply(buf.f5);sum.nic=r.ok;L.push('NIC जुड़े: <b>'+r.ok+'</b>'+(r.chg?' ('+r.chg+' बदले)':''))}catch(e){sum.err=(sum.err||'')+' NIC: '+e.message}}
@@ -7793,7 +7804,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    gdP({on:1,email:em});var fid=await gdFolder(tok),L=await gdList(tok,fid);
    if(L.length&&!gdHasData()){gdHome();gdAskRestore(L[0]);return}
    await gdBackup(false).catch(function(){});cheer();gdHome();
-   pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! Google Drive जुड़ गई</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">'+esc2(em)+'<br>बैकअप अब अपने-आप होगा</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>')}
+   pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">बधाई हो! 🎊</b><p style="font-size:15px;color:#1e293b;margin:8px 0 4px">आपका विद्यालय जुड़ गया</p><p style="font-size:13px;color:#475569;margin:0 0 12px">'+esc2(em)+'<br>सारा डेटा अब इसी की Google Drive में अपने-आप सुरक्षित होगा</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>')}
   catch(e){gdHome();alert(gdMsg(e))}}
  function gdAskRestore(f){pop('<b style="font-size:17px">☁ Drive में पिछला बैकअप मिला</b><p style="font-size:14px;margin:8px 0">'+esc2(f.name.replace(/^ShalaSakha_|\.json$/g,''))+'<br>इसे इस फ़ोन में वापस लाएँ?</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="gdNo" style="background:#fff;color:#334155;border:1px solid #cbd5e1">अभी नहीं</button><button class="btn" id="gdYes" style="background:#059669;color:#fff">✅ वापस लाएँ</button></div>');
   document.getElementById('gdNo').onclick=function(){document.getElementById('setuP').remove()};document.getElementById('gdYes').onclick=function(){document.getElementById('setuP').remove();gdRestore(f.id)}}
@@ -7836,7 +7847,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    var fid=await gdFolder(tok),L=await gdList(tok,fid);gdP({on:1,email:em});try{document.getElementById('gdGate').remove()}catch(e){}gdFoot();
    if(L.length&&!gdHasData()){gdAskRestore(L[0]);return}
    await gdBackup(false).catch(function(){});cheer();
-   pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! Google Drive जुड़ गई</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">'+esc2(em)+'<br>अब बैकअप अपने-आप होगा</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">आगे बढ़ें</button>')}
+   pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">बधाई हो! 🎊</b><p style="font-size:15px;color:#1e293b;margin:8px 0 4px">आपका विद्यालय जुड़ गया</p><p style="font-size:13px;color:#475569;margin:0 0 12px">'+esc2(em)+'<br>सारा डेटा अब इसी की Google Drive में अपने-आप सुरक्षित होगा</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">आगे बढ़ें</button>')}
   catch(e){gdGate(gdMsg(e))}}
  function gdMsg(e){var m=String(e&&e.message||e);if(m==='noscope'||/insufficient.*scope|403/i.test(m))return GD_NOSCOPE;if(/इंटरनेट|network|Failed to fetch/i.test(m))return 'इंटरनेट चालू करके दोबारा दबाएँ';if(/cancel|रोक दिया/i.test(m))return 'Gmail चुनना बीच में रुक गया — दोबारा दबाएँ';return m.slice(0,140)}
  /* नीचे पट्टी: Backup की जगह Drive की स्थिति */
