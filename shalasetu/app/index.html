@@ -7423,7 +7423,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function vMiss(){var L=miss();
   if(!L.length){sheet('<div class="card" style="text-align:center"><div style="font-size:40px">✅</div><b>सभी कर्मचारी शाला दर्पण से मेल खाते हैं</b></div>');return}
   sheet('<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">👥 कर्मचारी मिलान</b>'+ppBtn('miss')+'</div><p class="mu" style="font-size:12.5px;margin:4px 0 0">ये कर्मचारी ऐप में हैं, पर शाला दर्पण की सूची में नहीं मिले।</p></div>'+L.map(function(x){var i=D.setuMiss.indexOf(x);return '<div class="card" style="padding:10px 12px"><b>'+esc2(x.n)+'</b> <span class="mu" style="font-size:12.5px">'+esc2(x.post)+'</span><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><button class="btn" data-ssm="'+i+'|tr" style="background:#eef2ff;color:#3730a3;font-size:13px">स्थानांतरण</button><button class="btn" data-ssm="'+i+'|rt" style="background:#fff7ed;color:#9a3412;font-size:13px">सेवानिवृत्त</button><button class="btn" data-ssm="'+i+'|stay" style="background:#fff;color:#334155;border:1px solid #cbd5e1;font-size:13px">रहने दें</button></div></div>'}).join(''))}
- function onSheet(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.pp){ppClick(b.dataset.pp);return}
+ function onSheet(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.pp){ppClick(b.dataset.pp);return}if(b.dataset.fi){fiClick(b.dataset.fi);return}
   if(b.dataset.ss==='x'){document.getElementById('setuS').remove();try{draw()}catch(x){}return}
   if(b.dataset.ss==='cp'){var tx=(document.getElementById('ssLog')||{}).textContent||'';try{navigator.clipboard.writeText(tx).then(function(){b.textContent='✅ कॉपी हो गया — अब चैट में चिपकाएँ'},function(){throw 0})}catch(e){var ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');b.textContent='✅ कॉपी हो गया — अब चैट में चिपकाएँ'}catch(x){}ta.remove()}return}
   if(b.dataset.ssc){DSEL=b.dataset.ssc;vDiff();return}
@@ -7481,6 +7481,231 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    }
   }catch(e){try{SB.log('setuIn '+e)}catch(x){}}
  };
+/*FIMP*/
+
+ /* ==== फ़ाइल से जोड़ें (Excel / CSV / Word / टाइप की हुई PDF) — पुराना डेटा कभी नहीं बदलता ==== */
+ var FI=null;
+ var FIF={ /* खाना: [हिंदी नाम, पहचान के शब्द] */
+  cls:['कक्षा',/^(class|कक्षा|cls|std|standard)$|^class(name)?$|^कक्षा/],
+  sec:['वर्ग',/^(section|sec|वर्ग|सेक्शन|division|div)$/],
+  sr:['एस.आर. नं.',/^(srno|sr|srnumber|admissionno|admno|scholarno|enrollmentno|एसआरनं|एसआर|प्रवेशसंख्या|प्रवेशक्रमांक|स्कॉलरनं)$/],
+  doa:['प्रवेश तिथि',/^(doa|dateofadmission|admissiondate|प्रवेशतिथि|प्रवेशदिनांक)$/],
+  name:['नाम',/^(name|studentname|nameofstudent|studentsname|नाम|विद्यार्थीकानाम|छात्रकानाम|विद्यार्थी)$/],
+  father:['पिता का नाम',/^(fathername|fathersname|father|nameoffather|पिताकानाम|पिता)$/],
+  mother:['माता का नाम',/^(mothername|mothersname|mother|माताकानाम|माता)$/],
+  g:['लिंग',/^(gender|sex|boygirl|लिंग|छात्रछात्रा)$/],
+  dob:['जन्म तिथि',/^(dob|dateofbirth|birthdate|जन्मतिथि|जन्मदिनांक)$/],
+  cat:['जाति वर्ग',/^(category|caste|castecategory|जाति|श्रेणी|वर्ग\(जाति\)|जातिवर्ग)$/],
+  rel:['धर्म',/^(religion|धर्म)$/],
+  mobile:['मोबाइल',/^(mobile|mobileno|mob|phone|phoneno|contactno|मोबाइल|मोबाइलनं|फोन)$/],
+  aad:['आधार',/^(aadhar|aadhaar|aadharno|aadhaarno|uid|आधार|आधारनं)$/],
+  jan:['जन-आधार',/^(janaadhar|janaadhaar|bhamashah|bhamashashcard|जनआधार|भामाशाह)$/],
+  addr:['पता',/^(address|addr|village|permanentaddress|पता|गाँव|गांव)$/]
+ };
+ var FIT={ /* फ़ाइल का प्रकार */
+  stu:['🎓','विद्यार्थी सूची'],res:['📝','परिणाम'],tc:['🚪','टी.सी. सूची'],reg:['📒','प्रवेश रजिस्टर'],p10:['🏛️','प्रपत्र 10'],ct:['👩‍🏫','कक्षाध्यापक']
+ };
+ function fz(t){return String(t==null?'':t).toLowerCase().replace(/[\s._\-\/:'"’()]+/g,'').replace(/\u200d|\u200c/g,'')}
+ function fiNeedX(){if(window.XLSX)return Promise.resolve(true);if(typeof needX==='function')return needX();return new Promise(function(r){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=function(){r(true)};s.onerror=function(){r(false)};document.head.appendChild(s)})}
+ function fiNeedPdf(){if(window.pdfjsLib)return Promise.resolve(true);return new Promise(function(r){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=function(){try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}r(true)};s.onerror=function(){r(false)};document.head.appendChild(s)})}
+ function fiClean(m){return m.map(function(r){return (r||[]).map(function(x){return String(x==null?'':x).replace(/\s+/g,' ').trim()})}).filter(function(r){return r.some(function(x){return x})})}
+ function fiHtml(t){var d=new DOMParser().parseFromString(t,'text/html'),T=[].slice.call(d.querySelectorAll('table'));if(!T.length)return null;
+  var best=T.sort(function(a,b){return b.rows.length-a.rows.length})[0];return [].map.call(best.rows,function(r){var o=[];[].forEach.call(r.cells,function(c){o.push(c.textContent);for(var i=1;i<(c.colSpan||1);i++)o.push('')});return o})}
+ /* .docx: ZIP खोलकर word/document.xml की टेबल */
+ async function fiDocx(buf){var u=new Uint8Array(buf),dv=new DataView(buf),e=-1;for(var i=u.length-22;i>=0&&i>u.length-70000;i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('यह Word फ़ाइल खुली नहीं');var n=dv.getUint16(e+10,true),p=dv.getUint32(e+16,true),xml=null;
+  for(var k=0;k<n;k++){var cm=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),fl=dv.getUint16(p+28,true),ex=dv.getUint16(p+30,true),co=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true),nm=new TextDecoder().decode(u.subarray(p+46,p+46+fl));
+   if(nm==='word/document.xml'){var ln=dv.getUint16(lo+26,true),le=dv.getUint16(lo+28,true),st=lo+30+ln+le,raw=u.subarray(st,st+cs);
+    if(cm===0)xml=new TextDecoder().decode(raw);else{if(typeof DecompressionStream==='undefined')throw new Error('इस फ़ोन में Word फ़ाइल नहीं खुलती — Excel में बदलकर चुनें');xml=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}break}
+   p+=46+fl+ex+co}
+  if(!xml)throw new Error('Word फ़ाइल में लिखा हुआ भाग नहीं मिला');
+  var d=new DOMParser().parseFromString(xml,'application/xml'),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',T=[].slice.call(d.getElementsByTagNameNS(W,'tbl'));
+  var txt=function(el){return [].map.call(el.getElementsByTagNameNS(W,'t'),function(t){return t.textContent}).join('')};
+  if(T.length){var best=T.sort(function(a,b){return b.getElementsByTagNameNS(W,'tr').length-a.getElementsByTagNameNS(W,'tr').length})[0],M=[];
+   [].forEach.call(best.getElementsByTagNameNS(W,'tr'),function(tr){if(tr.parentNode!==best)return;var r=[];[].forEach.call(tr.childNodes,function(tc){if(tc.localName==='tc')r.push(txt(tc))});M.push(r)});return M}
+  /* टेबल नहीं — टैब से अलग की गई लाइनें */
+  var M2=[];[].forEach.call(d.getElementsByTagNameNS(W,'p'),function(p){var parts=[],cur='';[].forEach.call(p.getElementsByTagNameNS(W,'*'),function(x){if(x.localName==='t')cur+=x.textContent;else if(x.localName==='tab'){parts.push(cur);cur=''}});parts.push(cur);if(parts.length>2)M2.push(parts)});return M2}
+ /* टाइप की हुई PDF: अक्षरों की जगह (x,y) से पंक्ति-कॉलम बनाना */
+ async function fiPdf(buf){if(!(await fiNeedPdf()))throw new Error('PDF पढ़ने के लिए इंटरनेट चाहिए। नेट चालू करके दोबारा चुनें।');
+  var doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise,lines=[],chars=0;
+  for(var pn=1;pn<=Math.min(doc.numPages,60);pn++){var pg=await doc.getPage(pn),tc=await pg.getTextContent(),rows=[];
+   tc.items.forEach(function(it){var s=String(it.str||'');if(!s.trim())return;chars+=s.length;var x=it.transform[4],y=it.transform[5],w=it.width||0;var r=rows.find(function(q){return Math.abs(q.y-y)<3.5});if(!r){r={y:y,it:[]};rows.push(r)}r.it.push({x:x,w:w,s:s})});
+   rows.sort(function(a,b){return b.y-a.y});rows.forEach(function(r){r.it.sort(function(a,b){return a.x-b.x});
+    /* पास-पास के टुकड़े जोड़ें, दूर वाले अलग खाना */
+    var cells=[];r.it.forEach(function(t){var c=cells[cells.length-1];if(c&&t.x-(c.x2)<4){c.s+=(t.x-c.x2>1?' ':'')+t.s;c.x2=t.x+t.w}else cells.push({x:t.x,x2:t.x+t.w,s:t.s})});lines.push(cells)})}
+  if(chars<20)throw new Error('यह PDF फ़ोटो/स्कैन वाली है — इसमें अक्षर पढ़े नहीं जा सकते। Excel या कंप्यूटर से बनी PDF चुनें।');
+  /* शीर्ष पंक्ति से कॉलम की जगह */
+  var hi=-1,hs=0;lines.forEach(function(c,i){if(i>40)return;var s=c.filter(function(x){return fiFld(x.s)}).length;if(s>hs){hs=s;hi=i}});
+  if(hi<0||hs<2)return lines.map(function(c){return c.map(function(x){return x.s})});
+  var A=lines[hi].map(function(c){return c.x}),H=lines[hi].map(function(c){return c.s}),M=[H];
+  lines.slice(hi+1).forEach(function(c){var r=H.map(function(){return ''});c.forEach(function(x){var j=0;for(var k=0;k<A.length;k++)if(x.x>=A[k]-6)j=k;r[j]=(r[j]?r[j]+' ':'')+x.s});
+   if(r.join('|')===H.join('|'))return;M.push(r)});return M}
+ async function fiRead(f){var nm=(f.name||'').toLowerCase(),buf=await f.arrayBuffer();
+  if(/\.pdf$/.test(nm)||new Uint8Array(buf.slice(0,4)).join(',')==='37,80,68,70')return fiPdf(buf);
+  if(/\.docx$/.test(nm))return fiDocx(buf);
+  if(/\.doc$/.test(nm)){var t0=new TextDecoder('utf-8').decode(buf);if(/<table/i.test(t0))return fiHtml(t0);throw new Error('पुरानी .doc फ़ाइल नहीं खुलती — Word में "Save As → .docx" करके चुनें')}
+  if(/\.(jpe?g|png|webp|heic)$/.test(nm))throw new Error('फ़ोटो से डेटा नहीं लिया जाता — गलत अक्षर चढ़ सकते हैं। Excel या कंप्यूटर से बनी PDF चुनें।');
+  var t=new TextDecoder('utf-8').decode(buf.slice(0,400000));if(/<table/i.test(t)){var h=fiHtml(new TextDecoder('utf-8').decode(buf));if(h)return h}
+  if(!(await fiNeedX()))throw new Error('Excel पढ़ने के लिए इंटरनेट चाहिए। नेट चालू करके दोबारा चुनें।');
+  var wb=XLSX.read(buf,{type:'array',cellDates:false}),best=null;wb.SheetNames.forEach(function(s){var m=XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:false,defval:''});if(!best||m.length>best.length)best=m});return best||[]}
+ function fiFld(h){var z=fz(h);if(!z)return '';for(var k in FIF)if(FIF[k][1].test(z))return k;
+  if(/father|पिता/.test(z))return 'father';if(/mother|माता/.test(z))return 'mother';if(/birth|जन्म/.test(z))return 'dob';if(/aadha?a?r|आधार/.test(z)&&!/jan|जन/.test(z))return 'aad';if(/mobile|मोबाइल|phone/.test(z))return 'mobile';
+  if(/studentname|nameofstudent|विद्यार्थीकानाम/.test(z))return 'name';return ''}
+ /* शीर्ष पंक्ति और फ़ाइल का प्रकार */
+ function fiDetect(M){var hi=-1,hs=-1;M.slice(0,25).forEach(function(r,i){var s=0;r.forEach(function(h){var z=fz(h);if(fiFld(h)||/result|परिणाम|percent|प्रतिशत|grade|श्रेणी|total|योग|tcno|bookno|tcdate|टीसी|reason|कारण|classteacher|कक्षाध्यापक|teacher|शिक्षक|employee|कर्मचारी|post|पद/.test(z))s++});if(s>hs){hs=s;hi=i}});
+  if(hi<0||hs<2)return null;var H=M[hi],Z=H.map(fz),has=function(re){return Z.some(function(z){return re.test(z)})};
+  var t='stu';if(has(/tcno|bookno|tcdate|टीसीनं|टीसीदिनांक|^tc$/))t='tc';else if(has(/classteacher|कक्षाध्यापक|कक्षाअध्यापक/))t='ct';else if(has(/employeeid|empid|कर्मचारीआईडी|postname|designation|पदनाम/)&&!has(/father|पिता/)||has(/employeeid/))t='p10';else if(has(/^result$|परिणाम|percentage|प्रतिशत|^grade$|^division$|totalmarks|प्राप्तांक|^total$/))t='res';
+  var map=H.map(function(h){return fiFld(h)});var seen={};map=map.map(function(f){if(!f||seen[f])return '';seen[f]=1;return f});
+  return {hi:hi,H:H,t:t,map:map,rows:M.slice(hi+1).filter(function(r){return r.some(function(x){return x})})}}
+ /* कक्षा/वर्ग पढ़ना: "6", "VI", "6-A", "कक्षा 6 अ", "Class 6th B" */
+ var ROM={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10,xi:11,xii:12},HSEC={'अ':'A','ब':'B','स':'C','द':'D','य':'E'};
+ function fiCls(v){var s=String(v||'').trim(),m=/(\d{1,2})/.exec(s),c=0,sec='';if(m)c=+m[1];else{var r=/\b(xii|xi|ix|x|viii|vii|vi|v|iv|iii|ii|i)\b/i.exec(s);if(r)c=ROM[r[1].toLowerCase()]}
+  var rest=m?s.slice(m.index+m[0].length):s.replace(/\b(xii|xi|ix|x|viii|vii|vi|v|iv|iii|ii|i)\b/i,''),q=/(?:^|[\s\-\/(])(?:th|st|nd|rd)?\s*[-\/(]?\s*([A-Ha-h]|[अबसदय])\)?\s*$/.exec(rest.replace(/^(th|st|nd|rd)/i,' '));
+  if(q)sec=HSEC[q[1]]||q[1].toUpperCase();return {c:c>=1&&c<=12?c:0,s:sec}}
+ function fiSec(v){var s=String(v||'').trim();if(!s)return '';if(HSEC[s])return HSEC[s];var m=/^([A-Ha-h])$/.exec(s);return m?m[1].toUpperCase():s.toUpperCase().slice(0,3)}
+ function fiDate(v){var s=String(v==null?'':v).trim();if(!s)return '';if(/^\d{4,5}(\.\d+)?$/.test(s)){var n=+s;if(n>20000&&n<60000){var d=new Date(Date.UTC(1899,11,30)+n*864e5);return ('0'+d.getUTCDate()).slice(-2)+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+d.getUTCFullYear()}}
+  var m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/.exec(s);if(m){var y=+m[3];if(y<100)y+=y>40?1900:2000;return ('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2)+'-'+y}
+  m=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(s);if(m)return ('0'+m[3]).slice(-2)+'-'+('0'+m[2]).slice(-2)+'-'+m[1];return s}
+ function fiG(v){var z=fz(v);if(/^(f|female|girl|g|छात्रा|बालिका|म|महिला|स्त्री|लड़की|लडकी)$/.test(z))return 'F';if(/^(m|male|boy|b|छात्र|बालक|पु|पुरुष|लड़का|लडका)$/.test(z))return 'M';return ''}
+ function fiTcs(s){return String(s||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s.(])([a-z])/g,function(a,b,c){return b+c.toUpperCase()})}
+ function fiRow(r,map,fix){var o={};map.forEach(function(f,i){if(f&&o[f]==null)o[f]=String(r[i]==null?'':r[i]).trim()});
+  var cc=fiCls(o.cls);if(fix&&fix.c){cc.c=cc.c||fix.c;if(!o.sec&&!cc.s)cc.s=fix.s||''}
+  var y={cls:cc.c,sec:fiSec(o.sec)||cc.s||'',sr:parseInt(String(o.sr||'').replace(/\D/g,''),10)||0,doa:fiDate(o.doa),name:fiTcs(o.name),father:fiTcs(o.father),mother:fiTcs(o.mother),g:fiG(o.g),dob:fiDate(o.dob),
+   cat:String(o.cat||'').toUpperCase().replace(/[^A-Z]/g,'').replace(/^GENERAL$/,'GEN'),rel:fiTcs(o.rel),mobile:String(o.mobile||'').replace(/\.0+$/,'').replace(/\D/g,'').slice(-10),aad:String(o.aad||'').replace(/\D/g,''),jan:String(o.jan||'').replace(/\s/g,''),addr:fiTcs(o.addr)};
+  if(y.aad.length!==12)y.aad='';if(!/^[6-9]\d{9}$/.test(y.mobile))y.mobile='';return y}
+ function fiNk(s){return fz(s.name)+'|'+fz(s.father)}
+ async function fiW(){var w=null;try{w=await Promise.race([window.__dashBoot(),new Promise(function(r){setTimeout(function(){r(null)},7000)})])}catch(e){}
+  if(!w){var fr=document.getElementById('csh')||document.getElementById('csf');try{if(fr&&fr.contentWindow&&fr.contentWindow.document.getElementById('fi'))w=fr.contentWindow}catch(e){}}return w}
+ /* ---- विद्यार्थी: मौजूदा सूची से मिलान ---- */
+ async function fiStuPlan(){var o=FI,w=await fiW();
+  var cur=[];try{cur=w?X(w).D:[]}catch(e){}
+  var bySr={},byNk={};cur.forEach(function(s){if(s.sr)bySr[s.sr]=s;byNk[fiNk(s)]=s});
+  var R=o.rows.map(function(r){return fiRow(r,o.map,o.fix)}).filter(function(y){return y.name});
+  var nw=[],old=[],fill=[],diff=[],info=0,bad=0,seen={};
+  R.forEach(function(y){if(!y.cls){bad++;return}var k=y.sr?'s'+y.sr:'n'+fiNk(y);if(seen[k])return;seen[k]=1;
+   var s=(y.sr&&bySr[y.sr])||(!y.sr&&byNk[fiNk(y)])||null;
+   if(!s){if(y.sr&&byNk[fiNk(y)]&&byNk[fiNk(y)].sr&&byNk[fiNk(y)].sr!==y.sr){info++;return}nw.push(y);return}
+   old.push(y);
+   if(s.sr&&y.sr&&fz(s.name)!==fz(y.name))info++;
+   ['mother','dob','doa','g'].forEach(function(f){if(y[f]&&!String(s[f]||'').trim())fill.push({s:s,f:f,v:y[f],base:1})});
+   ['cat','rel','mobile','aad','jan','addr'].forEach(function(f){var a=String(s[f]==null?'':s[f]).trim(),b=y[f];if(!b)return;if(!a)fill.push({s:s,f:f,v:b});else if(!same(a,b))diff.push({s:s,f:f,v:b,a:a})})});
+  o.plan={w:w,cur:cur,nw:nw,old:old,fill:fill,diff:diff,info:info,bad:bad}}
+ function fiUndoSave(w){try{var u={at:Date.now(),t:FI.t,res:D.setuRes?JSON.stringify(D.setuRes):null,tcl:D.setuTCL?D.setuTCL.length:null,diff:JSON.stringify(D.setuDiff||[])};
+   if(w){u.sch=w.eval('JSON.stringify({id:CURID,d:(SCH[CURID]||{}).d||null,aj:AJ})')}localStorage.setItem('ss_fimp_undo',JSON.stringify(u));return true}catch(e){return false}}
+ async function fiUndo(){var u=null;try{u=JSON.parse(localStorage.getItem('ss_fimp_undo')||'null')}catch(e){}if(!u){alert('वापस लेने को कुछ नहीं है');return}
+  if(!confirm('पिछली बार फ़ाइल से जो जोड़ा था, वह हटाकर पहले जैसा कर दें?'))return;
+  try{if(u.fresh){var w0=await fiW();if(w0)w0.eval('(function(){var id=CURID;if(id&&SCH[id]){delete SCH[id];CURID=Object.keys(SCH)[0]||null;saveSch();useSchool(CURID);try{build()}catch(e){}}})()')}
+   if(u.sch){var w=await fiW(),S=JSON.parse(u.sch);if(w&&S.id){w.__fiU=S;w.eval('(function(S){if(S.d){SCH[S.id]=SCH[S.id]||{m:{school:""}};SCH[S.id].d=S.d}else{delete SCH[S.id]}AJ=S.aj||{};saveAJ();saveSch();useSchool(CURID);try{build()}catch(e){}})(window.__fiU)')}}
+   if(u.t==='res')D.setuRes=u.res?JSON.parse(u.res):undefined;if(u.t==='tc'&&u.tcl!=null&&D.setuTCL){D.setuTCL.length=u.tcl;try{tcSync()}catch(e){}}
+   D.setuDiff=JSON.parse(u.diff||'[]');try{save()}catch(e){}localStorage.removeItem('ss_fimp_undo');
+   pop('<b style="font-size:16px">↩️ पहले जैसा कर दिया</b><p style="font-size:14px">फ़ाइल से जोड़ा हुआ हटा दिया गया।</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>')}catch(e){alert('वापस नहीं हो पाया: '+e.message)}}
+ async function fiStuSave(){var o=FI,p=o.plan,w=p.w;
+  if(!w){w=await fiW()}
+  fiUndoSave(p.cur.length?w:null);if(!p.cur.length){try{var uu=JSON.parse(localStorage.getItem('ss_fimp_undo'));uu.fresh=1;localStorage.setItem('ss_fimp_undo',JSON.stringify(uu))}catch(e){}}
+  if(!p.cur.length){ /* नया विद्यालय: शाला दर्पण वाले रूप की फ़ाइल बनाकर वही रास्ता */
+   var H=['Class','Section','SRNO','DOA','Name','Father Name','Mother Name','Gender','DOB','Category','Religion','Mobile','Aadhar No','Jan Aadhar','Student Permanent Address'];
+   var tb='<table><tr>'+H.map(function(h){return '<th>'+esc2(h)+'</th>'}).join('')+'</tr>'+p.nw.map(function(y){return '<tr>'+[y.cls,y.sec,y.sr||'',y.doa,y.name,y.father,y.mother,y.g==='F'?'F':'M',y.dob,y.cat,y.rel,y.mobile,y.aad,y.jan,y.addr].map(function(v){return '<td>'+esc2(v)+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
+   if(!w)throw new Error('विद्यार्थी सूची नहीं खुली');var inp=w.document.getElementById('fi');if(!inp)throw new Error('विद्यार्थी फ़ाइल वाला बटन नहीं मिला');
+   var n0=0;try{n0=w.eval('D.length')}catch(e){}var dt=new DataTransfer();dt.items.add(new File([new Blob([tb],{type:'text/html'})],'Student Record.xls'));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));
+   for(var k=0;k<40;k++){await new Promise(function(r){setTimeout(r,250)});try{if(w.eval('D.length')!==n0)break}catch(e){}}
+   try{w.eval('(function(){var m=document.getElementById("msg");if(m)m.innerHTML=""})()')}catch(e){}
+   await fiReg();try{save()}catch(e){}return p.nw.length}
+  /* मौजूदा सूची में सिर्फ़ नए जोड़ें; खाली खाने भरें; अलग वाले अंतर सूची में */
+  w.__fiN=p.nw.map(function(y){var a=null;try{var m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(y.dob);if(m){var d=new Date(+m[3],m[2]-1,+m[1]),t=new Date();a=t.getFullYear()-d.getFullYear()-((t.getMonth()<d.getMonth()||(t.getMonth()===d.getMonth()&&t.getDate()<d.getDate()))?1:0)}}catch(e){}
+   return {cls:y.cls,sec:y.sec,sr:y.sr,doa:y.doa,name:y.name,father:y.father,mother:y.mother,g:y.g||'M',dob:y.dob,cat:y.cat,rel:y.rel,mobile:y.mobile,wa:'',addr:y.addr,inc:null,bpl:'',min:'',age:a||0,dist:0,act:'',aad:y.aad,jan:y.jan}});
+  var q=X(w);p.fill.forEach(function(x){try{if(x.base){x.s[x.f]=x.v}else{w.setE(x.s,x.f,x.v)}}catch(e){}});
+  w.eval('(function(N){N.forEach(function(s){D.push(s)});D.sort(function(a,b){return a.cls-b.cls||String(a.sec).localeCompare(String(b.sec))||a.name.localeCompare(b.name)});try{tcLog(CURID,[],N)}catch(e){}saveSch();try{applyAJ()}catch(e){}try{build()}catch(e){}})(window.__fiN)');
+  /* अंतर सूची */
+  var L=D.setuDiff||[],have={};L.forEach(function(d){have[d.k+'|'+d.f]=1});var EFN=q.EFN||{};
+  p.diff.forEach(function(x){var k=q.fk(x.s);if(have[k+'|'+x.f])return;have[k+'|'+x.f]=1;L.push({k:k,sr:x.s.sr||'',n:x.s.name||'',c:String(x.s.cls)+(x.s.sec?'-'+x.s.sec:''),f:x.f,lab:({mobile:'मोबाइल'})[x.f]||(function(t){var m=/\(([^)]+)\)/.exec(t);return m?m[1]:t})(String(EFN[x.f]||x.f)),a:x.a,r:x.v,src:'फ़ाइल'})});D.setuDiff=L;
+  await fiReg();
+  try{save()}catch(e){}return p.nw.length}
+ /* नए विद्यार्थी प्रवेश रजिस्टर में (जो पहले से हैं, वे नहीं बदलते) */
+ async function fiReg(){try{if(window.__admPending){var pp=await Promise.race([window.__admPending(),new Promise(function(r){setTimeout(function(){r(null)},6000)})]);if(pp&&pp.nw&&pp.nw.length){var XX=window.__admX(),ks=[];pp.nw.forEach(function(x){var k='X|'+x.sr,oo={};for(var z in x)if(z!=='old')oo[z]=x[z];XX[k]=oo;ks.push(k)});D.admXlast=ks}}}catch(e){}}
+ /* ---- परिणाम ---- */
+ function fiResPlan(){var o=FI,ci=o.map.indexOf('cls'),si=o.map.indexOf('sec'),G={};
+  o.rows.forEach(function(r){var c=ci>=0?fiCls(r[ci]):{c:0,s:''};if(!c.c&&o.fix)c={c:o.fix.c,s:o.fix.s||''};if(!c.c)return;var s=si>=0?fiSec(r[si]):c.s;var k=c.c+(s?'|'+s:'');(G[k]=G[k]||{cls:String(c.c),sec:s,r:[]}).r.push(r)});
+  var ses=o.ses||(D.setuRes&&D.setuRes.ses)||String(new Date().getMonth()>=3?new Date().getFullYear()-1:new Date().getFullYear()-2);o.ses=ses;
+  var ex=D.setuRes&&D.setuRes.ses===ses?D.setuRes.c:{},nw=[],skip=[];Object.keys(G).forEach(function(k){if(ex[k]&&(ex[k].r||[]).length)skip.push(k);else nw.push(k)});
+  o.plan={G:G,nw:nw,skip:skip,other:D.setuRes&&D.setuRes.ses&&D.setuRes.ses!==ses&&Object.keys(D.setuRes.c||{}).length}}
+ function fiResSave(){var o=FI,p=o.plan;if(p.other)throw new Error('ऐप में सत्र '+D.setuRes.ses+' का परिणाम पहले से है — दूसरे सत्र का परिणाम उसके ऊपर नहीं चढ़ाया जाता');fiUndoSave(null);
+  D.setuRes=D.setuRes&&D.setuRes.ses===o.ses?D.setuRes:{ses:o.ses,at:Date.now(),c:{}};var n=0;
+  p.nw.forEach(function(k){var g=p.G[k];D.setuRes.c[k]={cls:g.cls,sec:g.sec,h:o.H.slice(),r:g.r.map(function(r){return o.H.map(function(h,i){return r[i]==null?'':r[i]})}),src:'file'};n+=g.r.length});
+  D.setuRes.at=Date.now();try{localStorage.setItem('setuResV3','1')}catch(e){}try{save()}catch(e){}return n}
+ /* ---- टी.सी. ---- */
+ function fiTcCols(){var o=FI,Z=o.H.map(fz),f=function(re){for(var i=0;i<Z.length;i++)if(re.test(Z[i]))return i;return -1};
+  return {sr:o.map.indexOf('sr'),na:o.map.indexOf('name'),fa:o.map.indexOf('father'),tn:f(/tcno|bookno|tcnumber|टीसीनं|टीसीसंख्या|^tc$/),dt:f(/tcdate|issuedate|dateoftc|टीसीदिनांक|टीसीतिथि|जारीतिथि/),cl:o.map.indexOf('cls'),rs:f(/reason|कारण/)}}
+ function fiTcPlan(){var o=FI,c=fiTcCols(),have={};(D.setuTCL||[]).forEach(function(t){have[String(t[2])]=1});try{(window.__TCL||[]).forEach(function(t){have[String(t[2])]=1})}catch(e){}
+  var nw=0,old=0;if(c.tn>=0)o.rows.forEach(function(r){var no=String(r[c.tn]||'').trim();if(!no)return;if(have[no])old++;else nw++});o.plan={c:c,nw:nw,old:old}}
+ function fiTcSave(){var o=FI,c=o.plan.c;if(c.na<0||c.tn<0)throw new Error('नाम या टी.सी. नंबर वाला कॉलम नहीं मिला');fiUndoSave(null);sum={};
+  var H=['SR No.','Name of Student','Father Name','Book No.','TC Date','Class','TC Reason'],R=o.rows.map(function(r){var g=function(i){return i>=0?String(r[i]==null?'':r[i]):''};return [g(c.sr),g(c.na),g(c.fa),g(c.tn),fiDate(g(c.dt)),g(c.cl),g(c.rs)]});
+  applyTc({h:H,r:R});try{save()}catch(e){}return sum.tcNew||0}
+ /* ---- स्क्रीन ---- */
+ function fiChip(k,on,l,col){return '<button class="btn" data-fi="'+k+'" style="padding:8px 11px;font-size:13.5px;margin:0 6px 6px 0;'+(on?'background:#4f46e5!important;color:#fff!important;border:1px solid #4f46e5!important':'background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important')+(col?';'+col:'')+'">'+l+'</button>'}
+ function fiHome(){var u=null;try{u=JSON.parse(localStorage.getItem('ss_fimp_undo')||'null')}catch(e){}
+  var h='<div class="card" style="text-align:center;padding:18px 14px"><b style="font-size:17px">📂 फ़ाइल से जोड़ें</b>'+
+   '<button class="btn" data-fi="pick" style="display:block;width:100%;margin-top:12px;background:#eef2ff!important;color:#3730a3!important;border:2px dashed #818cf8!important;padding:18px;font-size:16px;border-radius:14px">⬆️ फ़ाइल चुनें<br><small style="font-size:12.5px;font-weight:500">Excel · Word · PDF (कंप्यूटर से बनी)</small></button></div>'+
+   '<div class="card"><b style="font-size:13.5px;color:#475569">ऐप खुद पहचानेगी, या पहले चुनें:</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
+   ['stu','res','tc','reg','p10','ct'].map(function(t){var on=FI&&FI.want===t;return '<button class="btn" data-fi="want|'+t+'" style="text-align:left;padding:11px;font-size:14px;'+(on?'background:#d1fae5!important;color:#065f46!important;border:2px solid #10b981!important':'background:#f0fdf4!important;color:#065f46!important;border:1px solid #bbf7d0!important')+'">'+FIT[t][0]+' '+FIT[t][1]+'</button>'}).join('')+'</div></div>'+
+   (u?'<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px;color:#475569">पिछली बार: '+esc2((FIT[u.t]||['',''])[1])+' · '+fmt(u.at)+'</span><button class="btn" data-fi="undo" style="background:#fff!important;color:#b45309!important;border:1px solid #fcd34d!important;font-size:13px">↩️ वापस लें</button></div>':'');
+  sheet(h)}
+ function fiPick(){var i=document.getElementById('fiInp');if(!i){i=document.createElement('input');i.type='file';i.id='fiInp';i.style.display='none';i.accept='.xlsx,.xls,.csv,.ods,.pdf,.docx,.doc,.htm,.html';document.body.appendChild(i);
+   i.addEventListener('change',function(){var f=i.files&&i.files[0];i.value='';if(f)fiLoad(f)})}i.click()}
+ async function fiLoad(f){sheet('<div class="card" style="text-align:center;padding:30px"><b>⏳ फ़ाइल पढ़ी जा रही है…</b><p class="mu" style="font-size:13px">'+esc2(f.name)+'</p></div>');
+  try{var M=fiClean(await fiRead(f)),d=fiDetect(M);if(!d)throw new Error('इस फ़ाइल में कॉलम के नाम (जैसे नाम, पिता का नाम, कक्षा) वाली पंक्ति नहीं मिली');
+   var want=FI&&FI.want;FI={want:want,name:f.name,H:d.H,t:want||d.t,auto:d.t,map:d.map,rows:d.rows,fix:null,ses:null};await fiPrev()}
+  catch(e){sheet('<div class="card" style="text-align:center;padding:20px"><b style="font-size:16px;color:#b91c1c">⚠️ फ़ाइल नहीं पढ़ी गई</b><p style="font-size:14px;line-height:1.7">'+esc2(e.message)+'</p><button class="btn" data-fi="home">🔙 वापस</button></div>')}}
+ function fiMapHtml(keys){var o=FI;return '<div class="card"><b style="font-size:13.5px;color:#475569">कॉलम मिलान</b><table style="width:100%;font-size:13.5px;margin-top:6px;border-collapse:collapse">'+
+  o.H.map(function(h,i){var f=o.map[i];if(keys&&f&&keys.indexOf(f)<0)return '';return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px 0;max-width:40%;word-break:break-word">'+esc2(h||'(खाली)')+'</td><td style="color:#94a3b8;width:22px">→</td><td><button class="btn" data-fi="col|'+i+'" style="padding:5px 9px;font-size:13px;'+(f?'background:#ecfdf5!important;color:#065f46!important;border:1px solid #a7f3d0!important':'background:#fff!important;color:#94a3b8!important;border:1px dashed #cbd5e1!important')+'">'+(f?'✓ '+FIF[f][0]:'छोड़ दिया')+'</button></td></tr>'}).join('')+'</table></div>'}
+ function fiNum(l,n,bg,fg){return '<div style="background:'+bg+';border-radius:10px;padding:9px 10px"><div style="font-size:12px;color:'+fg+'">'+l+'</div><div style="font-size:21px;font-weight:700;color:'+fg+'">'+n+'</div></div>'}
+ function fiFixHtml(){var o=FI,f=o.fix||{};return '<div class="card"><b style="font-size:14px">फ़ाइल में कक्षा नहीं लिखी — कौन सी कक्षा है?</b><div style="margin-top:8px">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(c){return fiChip('fc|'+c,f.c===c,c)}).join('')+'</div><div>'+['','A','B','C','D'].map(function(s){return fiChip('fs|'+s,(f.s||'')===s,s||'कोई वर्ग नहीं')}).join('')+'</div></div>'}
+ async function fiPrev(){var o=FI,t=o.t,h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="background:#eef2ff;color:#3730a3;border-radius:8px;padding:5px 10px;font-size:13.5px;font-weight:600">पहचाना: '+FIT[t][0]+' '+FIT[t][1]+'</span><button class="btn" data-fi="home" style="background:#fff!important;color:#475569!important;border:1px solid #cbd5e1!important;font-size:12.5px;padding:5px 9px">बदलें</button></div><div class="mu" style="font-size:12px;margin-top:6px">'+esc2(o.name)+' · '+o.rows.length+' पंक्तियाँ</div></div>',ok=false,msg='';
+  var needCls=(t==='stu'||t==='res')&&o.map.indexOf('cls')<0;
+  if(t==='reg'||t==='p10'||t==='ct'){h+='<div class="card" style="background:#fffbeb;border:1px solid #fde68a"><b style="color:#92400e">'+FIT[t][1]+' फ़ाइल से जोड़ना अगले अपडेट में आएगा।</b><p style="font-size:13.5px;color:#92400e;margin:6px 0 0">'+(t==='reg'?'अभी विद्यार्थी सूची जोड़ेंगे तो नए बच्चे प्रवेश रजिस्टर में अपने-आप आ जाते हैं।':t==='p10'?'अभी प्रपत्र 10 शाला दर्पण टाइल से पूरा आता है।':'अभी कक्षाध्यापक शाला दर्पण टाइल से आते हैं।')+'</p></div>';sheet(h+'<button class="btn" data-fi="home" style="width:100%">🔙 वापस</button>');return}
+  if(needCls)h+=fiFixHtml();
+  if(t==='stu'){if(o.map.indexOf('name')<0)msg='नाम वाला कॉलम नहीं मिला — नीचे मिलान में किसी कॉलम को "नाम" चुनें';else if(needCls&&!(o.fix&&o.fix.c))msg='ऊपर कक्षा चुनें';
+   else{await fiStuPlan();var p=o.plan;ok=p.nw.length+p.fill.length+p.diff.length>0;
+    h+='<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fiNum('नए जुड़ेंगे',p.nw.length,'#ecfdf5','#065f46')+fiNum('पहले से हैं (नहीं बदलेंगे)',p.old.length,'#f1f5f9','#334155')+'</div>'+
+     (p.fill.length?'<div style="background:#eff6ff;color:#1e40af;border-radius:8px;padding:7px 10px;font-size:13px;margin-top:8px">'+p.fill.length+' खाली खाने फ़ाइल से भरे जाएँगे</div>':'')+
+     (p.diff.length?'<div style="background:#fffbeb;color:#92400e;border-radius:8px;padding:7px 10px;font-size:13px;margin-top:8px">'+p.diff.length+' जगह फ़ाइल में अलग लिखा है — ये अंतर सूची में जाएँगे, आप चुनेंगे</div>':'')+
+     (p.info?'<div style="background:#fef2f2;color:#991b1b;border-radius:8px;padding:7px 10px;font-size:13px;margin-top:8px">'+p.info+' बच्चों का नाम/SR मेल नहीं खाया — इन्हें नहीं छुआ</div>':'')+
+     (p.bad?'<div style="background:#fef2f2;color:#991b1b;border-radius:8px;padding:7px 10px;font-size:13px;margin-top:8px">'+p.bad+' पंक्तियों में कक्षा समझ नहीं आई — छोड़ दीं</div>':'')+'</div>';
+    if(p.nw.length)h+='<div class="card"><b style="font-size:13.5px;color:#475569">नए विद्यार्थी (पहले '+Math.min(5,p.nw.length)+')</b><table style="width:100%;font-size:13px;margin-top:6px;border-collapse:collapse">'+p.nw.slice(0,5).map(function(y){return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px 0">'+y.cls+(y.sec?'-'+esc2(y.sec):'')+'</td><td>'+esc2(y.name)+'</td><td class="mu">'+esc2(y.father)+'</td></tr>'}).join('')+'</table></div>';
+    if(!ok)msg='इस फ़ाइल में जोड़ने लायक कुछ नया नहीं है'}}
+  else if(t==='res'){if(needCls&&!(o.fix&&o.fix.c))msg='ऊपर कक्षा चुनें';else{var y0=+(D.setuRes&&D.setuRes.ses)||(new Date().getMonth()>=3?new Date().getFullYear()-1:new Date().getFullYear()-2);
+    if(!o.ses)o.ses=String(y0);h+='<div class="card"><b style="font-size:14px">सत्र</b><div style="margin-top:8px">'+[y0-1,y0,y0+1].map(function(y){return fiChip('ses|'+y,o.ses===String(y),y+'-'+String(y+1).slice(2))}).join('')+'</div></div>';
+    fiResPlan();var q=o.plan;ok=q.nw.length>0&&!q.other;
+    h+='<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fiNum('नई कक्षाओं का परिणाम',q.nw.length,'#ecfdf5','#065f46')+fiNum('पहले से है (नहीं बदलेगा)',q.skip.length,'#f1f5f9','#334155')+'</div>'+
+     (q.nw.length?'<div style="font-size:13px;margin-top:8px;color:#334155">'+q.nw.map(function(k){return 'कक्षा '+k.replace('|','-')+' ('+q.G[k].r.length+')'}).join(' · ')+'</div>':'')+'</div>';
+    if(q.other)msg='ऐप में सत्र '+D.setuRes.ses+' का परिणाम पहले से है — दूसरे सत्र का उसके ऊपर नहीं चढ़ेगा';else if(!ok)msg='इन कक्षाओं का परिणाम पहले से है — कुछ नहीं बदलेगा'}}
+  else if(t==='tc'){fiTcPlan();var c=o.plan;if(c.c.na<0||c.c.tn<0)msg='नाम या टी.सी. नंबर वाला कॉलम नहीं मिला';else{ok=c.nw>0;
+    h+='<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fiNum('नई टी.सी.',c.nw,'#ecfdf5','#065f46')+fiNum('पहले से हैं (नहीं बदलेंगी)',c.old,'#f1f5f9','#334155')+'</div></div>';if(!ok)msg='सारी टी.सी. पहले से ऐप में हैं'}}
+  if(msg)h+='<div class="card" style="background:#fef2f2;color:#991b1b;font-size:14px;text-align:center">'+esc2(msg)+'</div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-fi="home" style="background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important">रद्द करें</button><button class="btn" data-fi="'+(ok?'save':'no')+'" style="'+(ok?'background:#059669!important;color:#fff!important':'background:#e2e8f0!important;color:#94a3b8!important')+';border:0!important;font-size:15.5px">✅ सहेजें</button></div>';
+  h+=t==='stu'?'<div style="height:10px"></div>'+fiMapHtml():'';
+  sheet(h)}
+ function fiColPick(i){var o=FI,h='<div class="card"><b>फ़ाइल का कॉलम: '+esc2(o.H[i]||'(खाली)')+'</b><p class="mu" style="font-size:13px;margin:4px 0 10px">यह ऐप में किस खाने में जाए?</p>'+Object.keys(FIF).map(function(f){return fiChip('set|'+i+'|'+f,o.map[i]===f,FIF[f][0])}).join('')+fiChip('set|'+i+'|',!o.map[i],'छोड़ दें')+'</div>';sheet(h)}
+ async function fiSave(){var o=FI,n=0,what='';try{
+   if(o.t==='stu'){n=await fiStuSave();what=n+' नए विद्यार्थी जुड़ गए'+(o.plan.fill.length?' · '+o.plan.fill.length+' खाली खाने भरे':'')}
+   else if(o.t==='res'){n=fiResSave();what=o.plan.nw.length+' कक्षाओं का परिणाम जुड़ गया ('+n+' विद्यार्थी)'}
+   else if(o.t==='tc'){n=fiTcSave();what=n+' नई टी.सी. जुड़ गईं'}
+   cheer();try{document.getElementById('setuS').remove()}catch(e){}try{draw()}catch(e){}
+   pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! '+esc2(what)+'</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">पुराना डेटा सुरक्षित'+(o.t==='stu'&&o.plan.diff.length?' · '+o.plan.diff.length+' अंतर, अंतर सूची में':'')+'</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>');
+   FI=null}catch(e){alert('सहेजा नहीं गया: '+e.message)}}
+ function fiClick(k){var o=FI;
+  if(k==='home'){fiHome();return}if(k==='pick'){fiPick();return}if(k==='undo'){fiUndo();return}if(k==='save'){fiSave();return}if(k==='no')return;
+  var a=k.split('|');
+  if(a[0]==='want'){FI=FI||{};FI.want=FI.want===a[1]?null:a[1];if(FI.rows){FI.t=FI.want||FI.auto;fiPrev()}else fiHome();return}
+  if(!o)return;
+  if(a[0]==='fc'){o.fix=o.fix||{};o.fix.c=+a[1];fiPrev()}else if(a[0]==='fs'){o.fix=o.fix||{};o.fix.s=a[1];fiPrev()}
+  else if(a[0]==='ses'){o.ses=a[1];fiPrev()}else if(a[0]==='col')fiColPick(+a[1]);
+  else if(a[0]==='set'){var i=+a[1],f=a[2]||'';if(f)o.map=o.map.map(function(x){return x===f?'':x});o.map[i]=f;fiPrev()}}
+ window.__fiOpen=function(){FI=null;fiHome()};
+ /* एडमिन पट्टी में बटन */
+ (function fiBtn(){var b=document.getElementById('upbar');if(!b){setTimeout(fiBtn,800);return}if(document.getElementById('fimpb'))return;
+  var x=document.createElement('button');x.className='btn';x.id='fimpb';x.style.background='#4f46e5';x.textContent='📂 फ़ाइल से जोड़ें';x.onclick=function(e){e.preventDefault();window.__fiOpen()};b.insertBefore(x,b.firstChild)})();
+
+/*FIMP-END*/
 })();
 </script>
 <script>/* v151: एक ही बच्चे की दोहरी पंक्तियाँ — बिना SR वाली पुरानी पंक्ति (पिछले साल के रिज़ल्ट से) को उसी बच्चे की SR/TC वाली पंक्ति में मिलाना */
