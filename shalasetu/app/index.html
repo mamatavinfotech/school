@@ -7423,7 +7423,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  function vMiss(){var L=miss();
   if(!L.length){sheet('<div class="card" style="text-align:center"><div style="font-size:40px">✅</div><b>सभी कर्मचारी शाला दर्पण से मेल खाते हैं</b></div>');return}
   sheet('<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">👥 कर्मचारी मिलान</b>'+ppBtn('miss')+'</div><p class="mu" style="font-size:12.5px;margin:4px 0 0">ये कर्मचारी ऐप में हैं, पर शाला दर्पण की सूची में नहीं मिले।</p></div>'+L.map(function(x){var i=D.setuMiss.indexOf(x);return '<div class="card" style="padding:10px 12px"><b>'+esc2(x.n)+'</b> <span class="mu" style="font-size:12.5px">'+esc2(x.post)+'</span><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><button class="btn" data-ssm="'+i+'|tr" style="background:#eef2ff;color:#3730a3;font-size:13px">स्थानांतरण</button><button class="btn" data-ssm="'+i+'|rt" style="background:#fff7ed;color:#9a3412;font-size:13px">सेवानिवृत्त</button><button class="btn" data-ssm="'+i+'|stay" style="background:#fff;color:#334155;border:1px solid #cbd5e1;font-size:13px">रहने दें</button></div></div>'}).join(''))}
- function onSheet(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.pp){ppClick(b.dataset.pp);return}if(b.dataset.fi){fiClick(b.dataset.fi);return}
+ function onSheet(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.gd){gdClick(b.dataset.gd,b);return}if(b.dataset.pp){ppClick(b.dataset.pp);return}if(b.dataset.fi){fiClick(b.dataset.fi);return}
   if(b.dataset.ss==='x'){document.getElementById('setuS').remove();try{draw()}catch(x){}return}
   if(b.dataset.ss==='cp'){var tx=(document.getElementById('ssLog')||{}).textContent||'';try{navigator.clipboard.writeText(tx).then(function(){b.textContent='✅ कॉपी हो गया — अब चैट में चिपकाएँ'},function(){throw 0})}catch(e){var ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');b.textContent='✅ कॉपी हो गया — अब चैट में चिपकाएँ'}catch(x){}ta.remove()}return}
   if(b.dataset.ssc){DSEL=b.dataset.ssc;vDiff();return}
@@ -7477,7 +7477,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
     btn+='<button class="btn" style="width:100%;margin-top:8px;background:#0284c7">ठीक है</button>';
     if(type==='done'){cheer();pop('<div style="font-size:44px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! शाला दर्पण से अपडेट पूरा हुआ</b><p style="font-size:14px;line-height:1.7;margin:8px 0 0">'+(L.join('<br>')||'कोई नया बदलाव नहीं')+'</p>'+(sum.err?'<p style="color:#b45309;font-size:12.5px">⚠'+sum.err+'</p>':'')+btn)}
     else if(L.length)pop('<b style="font-size:16px">⏸ काम बीच में रोका</b><p style="font-size:14px;line-height:1.7">जितना आया, उतना जुड़ गया:<br>'+L.join('<br>')+'</p>'+btn);
-    try{if(typeof drvBackup==='function')setTimeout(function(){try{drvBackup()}catch(x){}},3000)}catch(x){}
+    try{if(typeof drvBackup==='function')setTimeout(function(){try{drvBackup()}catch(x){}},3000)}catch(x){}try{window.__gdAuto&&window.__gdAuto()}catch(x){}
    }
   }catch(e){try{SB.log('setuIn '+e)}catch(x){}}
  };
@@ -7740,7 +7740,7 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
    else if(o.t==='p10'){n=fiStfSave();what=(n?n+' नए कार्मिक जुड़े':'कार्मिकों के खाली खाने भरे')+(o.plan.fill.length&&n?' · '+o.plan.fill.length+' खाली खाने भरे':'')}
    cheer();try{document.getElementById('setuS').remove()}catch(e){}try{draw()}catch(e){}
    pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! '+esc2(what)+'</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">पुराना डेटा सुरक्षित'+(o.t==='stu'&&o.plan.diff.length?' · '+o.plan.diff.length+' अंतर, अंतर सूची में':'')+'</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>');
-   FI=null}catch(e){alert('सहेजा नहीं गया: '+e.message)}}
+   FI=null;try{window.__gdAuto&&window.__gdAuto()}catch(x){}}catch(e){alert('सहेजा नहीं गया: '+e.message)}}
  function fiClick(k){var o=FI;
   if(k==='home'){fiHome();return}if(k==='pick'){fiPick();return}if(k==='undo'){fiUndo();return}if(k==='save'){fiSave();return}if(k==='no')return;
   var a=k.split('|');
@@ -7754,6 +7754,71 @@ window.vAdm=vAdm=function(){if(am!=='miss')return V0();
  (function fiBtn(){var b=document.getElementById('upbar');if(!b){setTimeout(fiBtn,800);return}if(document.getElementById('fimpb'))return;
   var x=document.createElement('button');x.className='btn';x.id='fimpb';x.style.background='#4f46e5';x.textContent='📂 फ़ाइल से जोड़ें';x.onclick=function(e){e.preventDefault();window.__fiOpen()};b.insertBefore(x,b.firstChild)})();
 
+/*GDRV*/
+
+ /* ==== Google Drive बैकअप: हर स्कूल की अपनी Drive, सिर्फ़ ऐप का बनाया फ़ोल्डर (drive.file) ==== */
+ var GDK='ss_gd',GFN='Shala Sakha Backup',GW=null;
+ function gdS(){try{return JSON.parse(localStorage.getItem(GDK)||'{}')||{}}catch(e){return {}}}
+ function gdP(o){var s=gdS();for(var k in o)s[k]=o[k];try{localStorage.setItem(GDK,JSON.stringify(s))}catch(e){}return s}
+ function gdTok(inter){return new Promise(function(ok,no){var B=window.ShalaSetu;if(!B||!B.gAuth){no(new Error('यह सुविधा शाला सखा एंड्रॉयड ऐप (नई APK) में चलती है'));return}
+  var t=setTimeout(function(){window.__gTok=null;no(new Error('Google से जवाब नहीं आया'))},inter?180000:25000);
+  window.__gTok=function(tok,err){clearTimeout(t);window.__gTok=null;if(tok)ok(tok);else no(new Error(err==='cancel'?'आपने Google चुनना रोक दिया':err==='need_ui'?'need_ui':'Google से नहीं जुड़ा: '+err))};try{B.gAuth(!!inter)}catch(e){clearTimeout(t);no(e)}})}
+ async function gdF(tok,url,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+tok},opt.headers||{});var r=await fetch(url,opt);if(!r.ok){var tx='';try{tx=await r.text()}catch(e){}throw new Error('Drive '+r.status+' '+tx.slice(0,120))}return r}
+ async function gdFolder(tok){var s=gdS();if(s.fid){try{var r0=await gdF(tok,'https://www.googleapis.com/drive/v3/files/'+s.fid+'?fields=id,trashed');var j0=await r0.json();if(j0.id&&!j0.trashed)return s.fid}catch(e){}}
+  var q=encodeURIComponent("name='"+GFN+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  var r=await gdF(tok,'https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)&spaces=drive'),j=await r.json();
+  var id=j.files&&j.files[0]&&j.files[0].id;
+  if(!id){var c=await gdF(tok,'https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:GFN,mimeType:'application/vnd.google-apps.folder'})});id=(await c.json()).id}
+  gdP({fid:id});return id}
+ async function gdList(tok,fid){var q=encodeURIComponent("'"+fid+"' in parents and trashed=false");var r=await gdF(tok,'https://www.googleapis.com/drive/v3/files?q='+q+'&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime,size)');return (await r.json()).files||[]}
+ function gdData(){var o=Object.assign({},D,{pwh:undefined,pwh2:undefined,_bkAt:new Date().toISOString(),_app:'shala-sakha'});try{o._cs=csDump()}catch(e){}return JSON.stringify(o)}
+ function gdHasData(){try{if(Object.keys(D.recs||{}).length)return true;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sd_main_/.test(k)&&(localStorage.getItem(k)||'').length>200)return true}}catch(e){}return false}
+ async function gdBackup(inter){var tok=await gdTok(inter),fid=await gdFolder(tok),d=new Date(),nm='ShalaSakha_'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'.json';
+  var L=await gdList(tok,fid),ex=L.find(function(f){return f.name===nm}),body=gdData();
+  if(ex)await gdF(tok,'https://www.googleapis.com/upload/drive/v3/files/'+ex.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:body});
+  else{var bd='ssk'+Date.now(),mp='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:nm,parents:[fid],mimeType:'application/json'})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
+   await gdF(tok,'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})}
+  /* पुराने बैकअप: आख़िरी 15 रखें */
+  try{var L2=await gdList(tok,fid);for(var i=15;i<L2.length;i++)await gdF(tok,'https://www.googleapis.com/drive/v3/files/'+L2[i].id,{method:'DELETE'})}catch(e){}
+  gdP({last:Date.now(),on:1,err:''});return nm}
+ async function gdConnect(){sheet('<div class="card" style="text-align:center;padding:30px"><b>⏳ Google से जोड़ रहे हैं…</b></div>');
+  try{var tok=await gdTok(true),em='';try{var r=await gdF(tok,'https://www.googleapis.com/oauth2/v3/userinfo');em=(await r.json()).email||''}catch(e){}
+   gdP({on:1,email:em});var fid=await gdFolder(tok),L=await gdList(tok,fid);
+   if(L.length&&!gdHasData()){gdHome();gdAskRestore(L[0]);return}
+   await gdBackup(false).catch(function(){});cheer();gdHome();
+   pop('<div style="font-size:40px">🎉</div><b style="font-size:18px;color:#15803d">शाबाश! Google Drive जुड़ गई</b><p style="font-size:13.5px;color:#475569;margin:8px 0 12px">'+esc2(em)+'<br>बैकअप अब अपने-आप होगा</p><button class="btn" onclick="document.getElementById(\'setuP\').remove()">ठीक है</button>')}
+  catch(e){gdHome();alert(e.message)}}
+ function gdAskRestore(f){pop('<b style="font-size:17px">☁ Drive में पिछला बैकअप मिला</b><p style="font-size:14px;margin:8px 0">'+esc2(f.name.replace(/^ShalaSakha_|\.json$/g,''))+'<br>इसे इस फ़ोन में वापस लाएँ?</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="gdNo" style="background:#fff;color:#334155;border:1px solid #cbd5e1">अभी नहीं</button><button class="btn" id="gdYes" style="background:#059669;color:#fff">✅ वापस लाएँ</button></div>');
+  document.getElementById('gdNo').onclick=function(){document.getElementById('setuP').remove()};document.getElementById('gdYes').onclick=function(){document.getElementById('setuP').remove();gdRestore(f.id)}}
+ async function gdRestore(id){try{var tok=await gdTok(true),r=await gdF(tok,'https://www.googleapis.com/drive/v3/files/'+id+'?alt=media'),tx=await r.text();
+   try{document.getElementById('setuS').remove()}catch(e){}if(typeof RESTORE==='function')await RESTORE(tx);else throw new Error('वापस लाने वाला भाग नहीं मिला')}catch(e){alert('वापस नहीं आया: '+e.message)}}
+ async function gdHome(){var s=gdS(),h;
+  if(!s.on){h='<div class="card" style="text-align:center;padding:20px 14px"><div style="font-size:42px">☁️</div><b style="font-size:17px">Google Drive बैकअप</b><p style="font-size:13.5px;color:#475569;margin:6px 0 14px">विद्यालय की अपनी Gmail चुनें — बैकअप उसी की Drive में रहेगा</p><button class="btn" data-gd="con" style="width:100%;background:#1d4ed8!important;color:#fff!important;font-size:16px;padding:13px">🔗 Google से जोड़ें</button></div>';sheet(h);return}
+  h='<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:30px">☁️</div><div style="flex:1"><b style="font-size:15.5px">Google Drive जुड़ी है</b><div class="mu" style="font-size:12.5px">'+esc2(s.email||'')+'</div></div></div>'+
+   '<div style="background:'+(s.err?'#fef2f2;color:#991b1b':'#ecfdf5;color:#065f46')+';border-radius:8px;padding:7px 10px;font-size:13px;margin-top:10px">'+(s.err?'⚠ पिछला बैकअप नहीं हुआ: '+esc2(s.err):'आख़िरी बैकअप: '+(s.last?fmt(s.last):'अभी नहीं'))+'</div>'+
+   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" data-gd="now" style="background:#059669!important;color:#fff!important">⬆️ अभी बैकअप</button><button class="btn" data-gd="list" style="background:#fff!important;color:#1e3a8a!important;border:1px solid #c7d2fe!important">⬇️ वापस लाएँ</button></div></div>'+
+   '<div id="gdL"></div><button class="btn" data-gd="off" style="width:100%;background:#fff!important;color:#94a3b8!important;border:1px solid #e2e8f0!important;font-size:13px;margin-top:6px">इस फ़ोन से Drive हटाएँ</button>';
+  sheet(h)}
+ async function gdShowList(){var el=document.getElementById('gdL');if(!el)return;el.innerHTML='<div class="card mu" style="text-align:center">⏳ बैकअप ढूँढ रहे हैं…</div>';
+  try{var tok=await gdTok(true),fid=await gdFolder(tok),L=await gdList(tok,fid);
+   el.innerHTML='<div class="card"><b style="font-size:13.5px;color:#475569">कौन सा बैकअप वापस लाएँ?</b><div style="margin-top:8px">'+(L.length?L.slice(0,10).map(function(f){return '<button class="btn" data-gd="r|'+esc2(f.id)+'" style="margin:0 6px 6px 0;padding:8px 11px;font-size:13.5px;background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important">'+esc2(f.name.replace(/^ShalaSakha_|\.json$/g,''))+'</button>'}).join(''):'<span class="mu">अभी कोई बैकअप नहीं</span>')+'</div></div>'}
+  catch(e){el.innerHTML='<div class="card" style="color:#991b1b">'+esc2(e.message)+'</div>'}}
+ function gdClick(k,b){
+  if(k==='con')gdConnect();
+  else if(k==='now'){b.textContent='⏳ बैकअप हो रहा है…';gdBackup(true).then(function(){ding();gdHome()},function(e){gdP({err:e.message});gdHome()})}
+  else if(k==='list')gdShowList();
+  else if(k==='off'){if(confirm('इस फ़ोन से Drive हटाएँ? Drive में रखे बैकअप नहीं मिटेंगे।')){try{localStorage.removeItem(GDK)}catch(e){}gdHome()}}
+  else if(k.indexOf('r|')===0){var id=k.slice(2);if(confirm('यह बैकअप वापस लाएँ? इस फ़ोन का अभी का डेटा उसी से बदल जाएगा।'))gdRestore(id)}}
+ /* अपने-आप: बदलाव के बाद (5 सेकंड रुककर) और रोज़ एक बार */
+ window.__gdAuto=function(){var s=gdS();if(!s.on||!window.ShalaSetu||!window.ShalaSetu.gAuth)return;clearTimeout(GW);GW=setTimeout(function(){gdBackup(false).catch(function(e){if(e.message!=='need_ui')gdP({err:e.message.slice(0,80)})})},5000)};
+ setTimeout(function(){var s=gdS();if(s.on&&(!s.last||Date.now()-s.last>20*3600e3))window.__gdAuto()},20000);
+ window.__gdOpen=function(){gdHome()};
+ (function gdBtn(){var b=document.getElementById('upbar');if(!b){setTimeout(gdBtn,900);return}if(document.getElementById('gdb'))return;
+  var old=document.getElementById('drvb');if(old&&window.SS_BLANK)old.style.display='none';
+  var x=document.createElement('button');x.className='btn';x.id='gdb';x.style.background='#1d4ed8';x.textContent='☁ Google Drive बैकअप';x.onclick=function(e){e.preventDefault();window.__gdOpen()};
+  var f=document.getElementById('fimpb');if(f&&f.nextSibling)b.insertBefore(x,f.nextSibling);else b.insertBefore(x,b.firstChild)})();
+
+/*GDRV-END*/
 /*FIMP-END*/
 })();
 </script>
